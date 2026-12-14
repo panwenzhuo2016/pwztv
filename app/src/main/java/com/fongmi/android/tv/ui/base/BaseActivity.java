@@ -2,7 +2,8 @@ package com.fongmi.android.tv.ui.base;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
-import android.graphics.Color;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.DisplayCutout;
@@ -11,15 +12,15 @@ import android.view.ViewGroup;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
-import androidx.activity.SystemBarStyle;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.ui.custom.CustomWallView;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.fongmi.android.tv.utils.Util;
 
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -31,14 +32,26 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     protected abstract ViewBinding getBinding();
 
+    // 按设备类型初始化页面。
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        enableEdgeToEdge();
+        boolean leanback = Util.isLeanback();
+        // 按设备类型设置页面显示。
+        if (!leanback) ScreenUi.prepare(this);
+        // 创建页面布局绑定。
         setContentView(getBinding().getRoot());
         EventBus.getDefault().register(this);
-        initView(savedInstanceState);
-        setBackCallback();
+        if (leanback) {
+            // 按设备类型设置页面显示。
+            ScreenUi.prepare(this);
+            setBackCallback();
+            // 初始化电视页面视图。
+            initView();
+        } else {
+            initView(savedInstanceState);
+            setBackCallback();
+        }
         initEvent();
     }
 
@@ -58,6 +71,10 @@ public abstract class BaseActivity extends AppCompatActivity {
     }
 
     protected void initView(Bundle savedInstanceState) {
+    }
+
+    // 初始化电视页面视图。
+    protected void initView() {
     }
 
     protected void initEvent() {
@@ -104,12 +121,27 @@ public abstract class BaseActivity extends AppCompatActivity {
         }
     }
 
-    private void enableEdgeToEdge() {
-        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getWindow().setStatusBarContrastEnforced(false);
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
+    // 按设备类型处理页面资源。
+    @Override
+    public Resources getResources() {
+        // 按设备类型处理页面资源。
+        return ScreenUi.resources(this, super.getResources());
+    }
+
+    // 按设备类型处理配置变化。
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // 按设备类型处理配置变化。
+        ScreenUi.configurationChanged(this);
+    }
+
+    // 按设备类型处理窗口焦点。
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // 按设备类型处理窗口焦点。
+        ScreenUi.windowFocusChanged(this, hasFocus);
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)

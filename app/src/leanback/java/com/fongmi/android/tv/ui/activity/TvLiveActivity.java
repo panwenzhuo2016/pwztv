@@ -55,6 +55,7 @@ import com.fongmi.android.tv.player.Source;
 import com.fongmi.android.tv.player.exo.ExoUtil;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.base.TvRecyclerUi;
 import com.fongmi.android.tv.ui.custom.CustomKeyDownLive;
 import com.fongmi.android.tv.ui.custom.CustomLiveListView;
 import com.fongmi.android.tv.ui.dialog.TvHistoryDialog;
@@ -150,6 +151,7 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         // 阻止已标记地址的迟到结果重新开始播放。
         mObserveUrl = this::start;
         mHides = new ArrayList<>();
+        // 更新电视直播选中状态。
         mR0 = this::setActivated;
         mR1 = this::hideControl;
         mR2 = this::setTraffic;
@@ -348,16 +350,20 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         resetPass();
     }
 
+    // 更新电视直播选中状态。
     private void setActivated() {
         for (int i = 0; i < mChannelAdapter.size(); i++) ((Channel) mChannelAdapter.get(i)).setSelected(mChannel);
-        notifyItemChanged(mBinding.channel, mChannelAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.channel, mChannelAdapter);
         // 播放前避开用户标记并处理线路耗尽。
         fetch();
     }
 
+    // 更新电视直播选中状态。
     private void setActivated(EpgData item) {
         for (int i = 0; i < mEpgDataAdapter.size(); i++) ((EpgData) mEpgDataAdapter.get(i)).setSelected(item);
-        notifyItemChanged(mBinding.epgData, mEpgDataAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.epgData, mEpgDataAdapter);
     }
 
     private void checkPlay() {
@@ -646,6 +652,7 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         } else if (mChannel.hasCatchup()) {
             mBinding.widget.title.setText(getString(R.string.detail_title, mChannel.getShow(), item.getTitle()));
             Notify.show(getString(R.string.play_ready, item.getTitle()));
+            // 更新电视直播选中状态。
             setActivated(item);
             // 回看播放前避开内容不符的地址。
             fetch(item);

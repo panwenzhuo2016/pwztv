@@ -64,6 +64,7 @@ import com.fongmi.android.tv.player.exo.ExoUtil;
 import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.adapter.QualityAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.base.TvRecyclerUi;
 import com.fongmi.android.tv.ui.custom.CustomKeyDownVod;
 import com.fongmi.android.tv.ui.custom.CustomMovement;
 import com.fongmi.android.tv.ui.dialog.DanmakuDialog;
@@ -293,6 +294,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         // 为一次点播设置有限的换站次数。
         mFallback = new VideoFallback(SourceManifest.get().maxVideoAttempts);
         mR1 = this::hideControl;
+        // 更新电视播放焦点。
         mR2 = this::updateFocus;
         mR3 = this::setTraffic;
         mR4 = this::showEmpty;
@@ -342,6 +344,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         mBinding.flag.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
+                // 更新电视播放来源选中状态。
                 if (mFlagAdapter.size() > 0) setFlagActivated((Flag) mFlagAdapter.get(position));
             }
         });
@@ -362,9 +365,11 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
     private void setRecyclerView() {
         mBinding.flag.setHorizontalSpacing(ResUtil.dp2px(8));
         mBinding.flag.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        // 更新电视播放来源选中状态。
         mBinding.flag.setAdapter(new ItemBridgeAdapter(mFlagAdapter = new ArrayObjectAdapter(mFlagPresenter = new FlagPresenter(this::setFlagActivated))));
         mBinding.episode.setHorizontalSpacing(ResUtil.dp2px(8));
         mBinding.episode.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        // 更新电视播放剧集选中状态。
         mBinding.episode.setAdapter(new ItemBridgeAdapter(mEpisodeAdapter = new ArrayObjectAdapter(mEpisodePresenter = new EpisodePresenter(this::setEpisodeActivated))));
         mBinding.quality.setHorizontalSpacing(ResUtil.dp2px(8));
         mBinding.quality.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -381,6 +386,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         mBinding.quick.setAdapter(new ItemBridgeAdapter(mQuickAdapter = new ArrayObjectAdapter(new QuickPresenter(this::setSearch))));
         mBinding.control.parse.setHorizontalSpacing(ResUtil.dp2px(8));
         mBinding.control.parse.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        // 更新电视解析选中状态。
         mBinding.control.parse.setAdapter(new ItemBridgeAdapter(mParseAdapter = new ArrayObjectAdapter(new ParsePresenter(this::setParseActivated))));
         mParseAdapter.setItems(VodConfig.get().getParses(), null);
     }
@@ -603,12 +609,14 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         mQualityAdapter.addAll(result);
     }
 
+    // 更新电视播放来源选中状态。
     private void setFlagActivated(Flag item) {
         if (mFlagAdapter.size() == 0 || item.isActivated()) return;
         if (mFlagAdapter.indexOf(item) == -1) item.setFlag(((Flag) mFlagAdapter.get(0)).getFlag());
         for (int i = 0; i < mFlagAdapter.size(); i++) ((Flag) mFlagAdapter.get(i)).setActivated(item);
         mBinding.flag.setSelectedPosition(mFlagAdapter.indexOf(item));
-        notifyItemChanged(mBinding.flag, mFlagAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.flag, mFlagAdapter);
         setEpisodeAdapter(item.getEpisodes());
         setQualityVisible(false);
         // 换源时严格使用同一集避免跳到首集。
@@ -637,10 +645,12 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         setQualityVisible(episode != null && episode.isActivated() && mQualityAdapter.getItemCount() > 1);
         if (episode == null || episode.isActivated()) return;
         mHistory.setVodRemarks(episode.getName());
+        // 更新电视播放剧集选中状态。
         setEpisodeActivated(episode);
     }
 
     // 换集时清理不匹配的恢复目标。
+    // 更新电视播放剧集选中状态。
     private void setEpisodeActivated(Episode item) {
         // 判断是否存在待续播的集数。
         // 按集名或相同数字匹配续播集数。
@@ -655,7 +665,8 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         if (isFullscreen()) Notify.show(getString(R.string.play_ready, item.getName()));
         for (int i = 0; i < mFlagAdapter.size(); i++) ((Flag) mFlagAdapter.get(i)).toggle(flagPosition == i, item);
         mBinding.episode.setSelectedPosition(getEpisodePosition());
-        notifyItemChanged(mBinding.episode, mEpisodeAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.episode, mEpisodeAdapter);
         onRefresh();
     }
 
@@ -681,9 +692,11 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         if (scroll) mBinding.episode.setSelectedPosition(getEpisodePosition());
     }
 
+    // 更新电视解析选中状态。
     private void setParseActivated(Parse item) {
         VodConfig.get().setParse(item);
-        notifyItemChanged(mBinding.control.parse, mParseAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.control.parse, mParseAdapter);
         onRefresh();
     }
 
@@ -709,14 +722,18 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         return 0;
     }
 
+    // 更新电视播放焦点。
     private void updateFocus() {
         mPartPresenter.setNextFocusUp(findFocusUp(4));
         mEpisodePresenter.setNextFocusUp(findFocusUp(2));
         mFlagPresenter.setNextFocusDown(findFocusDown(0));
         mEpisodePresenter.setNextFocusDown(findFocusDown(2));
-        notifyItemChanged(mBinding.episode, mEpisodeAdapter);
-        notifyItemChanged(mBinding.part, mPartAdapter);
-        notifyItemChanged(mBinding.flag, mFlagAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.episode, mEpisodeAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.part, mPartAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.flag, mFlagAdapter);
     }
 
     @Override
@@ -806,6 +823,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         int max = mEpisodeAdapter.size() - 1;
         current = ++current > max ? max : current;
         Episode item = (Episode) mEpisodeAdapter.get(current);
+        // 更新电视播放剧集选中状态。
         if (!item.isActivated()) setEpisodeActivated(item);
         else if (notify) Notify.show(mHistory.isRevPlay() ? R.string.error_play_prev : R.string.error_play_next);
     }
@@ -814,6 +832,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         int current = getEpisodePosition();
         current = --current < 0 ? 0 : current;
         Episode item = (Episode) mEpisodeAdapter.get(current);
+        // 更新电视播放剧集选中状态。
         if (!item.isActivated()) setEpisodeActivated(item);
         else if (notify) Notify.show(mHistory.isRevPlay() ? R.string.error_play_next : R.string.error_play_prev);
     }
@@ -1062,6 +1081,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         if (empty) {
             ErrorEvent.flag(tag);
         } else {
+            // 更新电视播放来源选中状态。
             setFlagActivated(mHistory.getFlag());
             if (mHistory.isRevSort()) reverseEpisode(true);
         }
@@ -1336,6 +1356,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         setInitAuto(false);
         // 判断是否存在待续播的集数。
         setAutoMode(mFallback.hasResume());
+        // 初始化电视解析选项。
         initParse();
         showProgress();
         // 加载新目标前取消排队的旧播放重试。
@@ -1346,15 +1367,18 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         int position = getParsePosition();
         boolean last = position == mParseAdapter.size() - 1;
         boolean pass = position == 0 || last;
+        // 初始化电视解析选项。
         if (last) initParse();
         if (pass) checkFlag();
         else nextParse(position);
     }
 
+    // 初始化电视解析选项。
     private void initParse() {
         if (mParseAdapter.size() == 0) return;
         VodConfig.get().setParse((Parse) mParseAdapter.get(0));
-        notifyItemChanged(mBinding.control.parse, mParseAdapter);
+        // 在电视列表中刷新全部项目。
+        TvRecyclerUi.notifyItemsChanged(mBinding.control.parse, mParseAdapter);
     }
 
     private void checkFlag() {
@@ -1452,12 +1476,14 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
     private void nextParse(int position) {
         Parse parse = (Parse) mParseAdapter.get(position + 1);
         Notify.show(getString(R.string.play_switch_parse, parse.getName()));
+        // 更新电视解析选中状态。
         setParseActivated(parse);
     }
 
     private void nextFlag(int position) {
         Flag flag = (Flag) mFlagAdapter.get(position + 1);
         Notify.show(getString(R.string.play_switch_flag, flag.getFlag()));
+        // 更新电视播放来源选中状态。
         setFlagActivated(flag);
     }
 
