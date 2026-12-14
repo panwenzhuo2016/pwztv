@@ -221,4 +221,17 @@
         <item>手机</item>
         <item>电视</item>
     </string-array>
+    <string name="source_probe_running">检测中</string>
+    <string name="source_probe_progress">检测中，剩余 %1$d 个</string>
+    <string name="source_probe_retest">重新检测全部源</string>
+    <string name="source_probe_available">已检测</string>
+    <string name="source_probe_no_search">不支持搜索</string>
+    <string name="source_probe_empty">无结果</string>
+    <string name="source_probe_failed">检测失败</string>
+    <string name="source_probe_timeout">检测超时</string>
+    <string name="source_probe_mismatch">结果不匹配</string>
+    <string name="source_probe_unverified">媒体未验证</string>
+    <string name="source_probe_media_failed">线路抽样失败</string>
+    <string name="source_probe_unsupported">不支持检测</string>
+    <string name="source_probe_incomplete">检测未完成</string>
 </resources>

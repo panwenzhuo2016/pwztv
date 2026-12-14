@@ -25,6 +25,7 @@ import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.FragmentCollectBinding;
+import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.ui.activity.FolderActivity;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
@@ -38,6 +39,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+import org.greenrobot.eventbus.ThreadMode;
 
 public class CollectFragment extends BaseFragment implements MenuProvider, CollectAdapter.OnClickListener, SearchAdapter.OnClickListener, CustomScroller.Callback {
 
@@ -80,6 +85,7 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     @Override
     protected void initView() {
+        EventBus.getDefault().register(this);
         mScroller = new CustomScroller(this);
         setRecyclerView();
         // 监听搜索结果和来源进度。
@@ -258,8 +264,17 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
         if (mAll != null) refreshSortedResults();
     }
 
+    // 检测完成后刷新搜索来源顺序和状态。
+    @Subscribe(threadMode = ThreadMode.MAIN)
+    public void onProbeRefresh(RefreshEvent event) {
+        if (event.getType() != RefreshEvent.Type.SOURCE_PROBE || mAll == null) return;
+        // 按评分刷新来源和当前选中的影片列表。
+        refreshSortedResults();
+    }
+
     @Override
     public void onDestroyView() {
+        EventBus.getDefault().unregister(this);
         super.onDestroyView();
         mViewModel.stopSearch();
         requireActivity().removeMenuProvider(this);

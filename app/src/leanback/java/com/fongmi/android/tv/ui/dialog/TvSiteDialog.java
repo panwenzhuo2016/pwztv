@@ -42,7 +42,7 @@ public class TvSiteDialog implements TvSiteAdapter.OnClickListener {
         // 创建电视站点适配器。
         this.adapter = new TvSiteAdapter(this);
         this.binding = TvDialogSiteBinding.inflate(LayoutInflater.from(activity));
-        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
+        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).setNeutralButton(R.string.source_probe_retest, null).create();
         if (activity instanceof SiteCallback) this.callback = (SiteCallback) activity;
     }
 
@@ -111,6 +111,8 @@ public class TvSiteDialog implements TvSiteAdapter.OnClickListener {
         dialog.getWindow().setAttributes(params);
         dialog.getWindow().setDimAmount(0);
         dialog.show();
+        // 配置全源重测并在检测进度变化时刷新列表。
+        SourceProbeDialog.bind(dialog, binding.recycler, adapter::refresh);
     }
 
     private void setMode() {

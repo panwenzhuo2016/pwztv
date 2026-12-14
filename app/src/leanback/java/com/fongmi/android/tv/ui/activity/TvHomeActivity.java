@@ -337,6 +337,9 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(RefreshEvent event) {
         switch (event.getType()) {
+            case SOURCE_PROBE:
+                setTitle();
+                break;
             case CONFIG:
                 setFunc();
                 setLogo();

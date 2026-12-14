@@ -8,6 +8,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.fongmi.android.tv.api.config.LiveConfig;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.databinding.DialogLiveBinding;
 import com.fongmi.android.tv.impl.LiveCallback;
@@ -45,7 +46,7 @@ public class LiveDialog implements LiveAdapter.OnClickListener {
 
     private void init(Activity activity) {
         this.binding = DialogLiveBinding.inflate(LayoutInflater.from(activity));
-        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
+        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).setNeutralButton(R.string.source_probe_retest, null).create();
         this.adapter = new LiveAdapter(this);
     }
 
@@ -76,6 +77,8 @@ public class LiveDialog implements LiveAdapter.OnClickListener {
         dialog.getWindow().setAttributes(params);
         dialog.getWindow().setDimAmount(0);
         dialog.show();
+        // 配置全源重测并在检测进度变化时刷新列表。
+        SourceProbeDialog.bind(dialog, binding.recycler, adapter::refresh);
     }
 
     @Override

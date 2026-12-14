@@ -46,6 +46,11 @@ public class RefreshEvent {
         EventBus.getDefault().post(new RefreshEvent(Type.PLAYER));
     }
 
+    // 通知页面刷新来源检测状态。
+    public static void sourceProbe() {
+        EventBus.getDefault().post(new RefreshEvent(Type.SOURCE_PROBE));
+    }
+
     public static void subtitle(String path) {
         EventBus.getDefault().post(new RefreshEvent(Type.SUBTITLE, path));
     }
@@ -85,6 +90,6 @@ public class RefreshEvent {
     }
 
     public enum Type {
-        CONFIG, VIDEO, HISTORY, KEEP, SIZE, WALL, LIVE, DETAIL, PLAYER, SUBTITLE, DANMAKU, VOD
+        CONFIG, VIDEO, HISTORY, KEEP, SIZE, WALL, LIVE, DETAIL, PLAYER, SUBTITLE, DANMAKU, VOD, SOURCE_PROBE
     }
 }

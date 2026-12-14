@@ -7,6 +7,7 @@ import android.view.WindowManager;
 import androidx.appcompat.app.AlertDialog;
 
 import com.fongmi.android.tv.api.config.LiveConfig;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.databinding.TvDialogLiveBinding;
 import com.fongmi.android.tv.impl.LiveCallback;
@@ -33,7 +34,7 @@ public class TvLiveDialog implements LiveAdapter.OnClickListener {
         this.adapter = new LiveAdapter(this);
         this.callback = (LiveCallback) activity;
         this.binding = TvDialogLiveBinding.inflate(LayoutInflater.from(activity));
-        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
+        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).setNeutralButton(R.string.source_probe_retest, null).create();
     }
 
     // 启用电视弹窗操作模式。
@@ -63,6 +64,8 @@ public class TvLiveDialog implements LiveAdapter.OnClickListener {
         dialog.getWindow().setAttributes(params);
         dialog.getWindow().setDimAmount(0);
         dialog.show();
+        // 配置全源重测并在检测进度变化时刷新列表。
+        SourceProbeDialog.bind(dialog, binding.recycler, adapter::refresh);
     }
 
     @Override

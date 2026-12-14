@@ -227,6 +227,9 @@ public class VodFragment extends BaseFragment implements ConfigCallback, SiteCal
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(RefreshEvent event) {
         switch (event.getType()) {
+            case SOURCE_PROBE:
+                setTitle();
+                break;
             case CONFIG:
                 setLogo();
                 break;

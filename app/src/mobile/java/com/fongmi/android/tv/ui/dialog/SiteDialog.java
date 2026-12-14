@@ -7,6 +7,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.DialogSiteBinding;
 import com.fongmi.android.tv.impl.SiteCallback;
@@ -41,7 +42,7 @@ public class SiteDialog implements SiteAdapter.OnClickListener {
 
     private void init(Activity activity) {
         this.binding = DialogSiteBinding.inflate(LayoutInflater.from(activity));
-        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
+        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).setNeutralButton(R.string.source_probe_retest, null).create();
         this.adapter = new SiteAdapter(this);
     }
 
@@ -78,6 +79,8 @@ public class SiteDialog implements SiteAdapter.OnClickListener {
         if (adapter.getItemCount() == 0) return;
         dialog.getWindow().setDimAmount(0);
         dialog.show();
+        // 配置全源重测并在检测进度变化时刷新列表。
+        SourceProbeDialog.bind(dialog, binding.recycler, adapter::refresh);
     }
 
     @Override

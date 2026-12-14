@@ -221,4 +221,17 @@
         <item>手機</item>
         <item>電視</item>
     </string-array>
+    <string name="source_probe_running">檢測中</string>
+    <string name="source_probe_progress">檢測中，剩餘 %1$d 個</string>
+    <string name="source_probe_retest">重新檢測全部來源</string>
+    <string name="source_probe_available">已檢測</string>
+    <string name="source_probe_no_search">不支援搜尋</string>
+    <string name="source_probe_empty">無結果</string>
+    <string name="source_probe_failed">檢測失敗</string>
+    <string name="source_probe_timeout">檢測逾時</string>
+    <string name="source_probe_mismatch">結果不匹配</string>
+    <string name="source_probe_unverified">媒體未驗證</string>
+    <string name="source_probe_media_failed">線路抽樣失敗</string>
+    <string name="source_probe_unsupported">不支援檢測</string>
+    <string name="source_probe_incomplete">檢測未完成</string>
 </resources>

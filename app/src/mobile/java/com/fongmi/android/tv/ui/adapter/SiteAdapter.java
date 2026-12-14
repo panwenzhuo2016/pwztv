@@ -62,6 +62,14 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
         return mItems;
     }
 
+    // 按最新评分刷新点播来源列表。
+    public void refresh() {
+        mItems.clear();
+        // 按评分添加可见的点播来源。
+        addAll();
+        notifyDataSetChanged();
+    }
+
     @Override
     public int getItemCount() {
         return mItems.size();

@@ -48,6 +48,14 @@ public class LiveAdapter extends RecyclerView.Adapter<LiveAdapter.ViewHolder> {
         return Math.max(0, mItems.indexOf(LiveConfig.get().getHome()));
     }
 
+    // 按最新评分刷新直播来源列表。
+    public void refresh() {
+        mItems.clear();
+        // 按评分降序排列直播订阅且保留同分顺序。
+        mItems.addAll(SourceRating.orderLives(LiveConfig.get().getLives()));
+        notifyDataSetChanged();
+    }
+
     @Override
     public int getItemCount() {
         return mItems.size();

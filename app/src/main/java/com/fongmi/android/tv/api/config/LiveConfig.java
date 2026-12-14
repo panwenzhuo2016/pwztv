@@ -9,6 +9,7 @@ import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.api.LiveParser;
 import com.fongmi.android.tv.api.loader.BaseLoader;
 import com.fongmi.android.tv.api.source.SourceRating;
+import com.fongmi.android.tv.api.source.SourceProbe;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Depot;
@@ -146,9 +147,13 @@ public class LiveConfig {
     }
 
     private void parseText(int id, Config config, Callback callback, String text) {
+        // 保存直播配置中的网络解析规则。
+        SourceProbe.configureLive(new JsonObject());
         Live live = new Live(parseName(config.getUrl()), config.getUrl()).sync();
         lives = new ArrayList<>(List.of(live));
         LiveParser.text(live, text);
+        // 首次加载时安排全部直播订阅检测。
+        SourceProbe.live(lives, false);
         // 设置直播源并按需启动直播。
         setHome(config, live, false);
         if (taskId.get() == id) App.post(callback::success);
@@ -195,6 +200,8 @@ public class LiveConfig {
     }
 
     private void initList(JsonObject object) {
+        // 保存直播配置中的网络解析规则。
+        SourceProbe.configureLive(object);
         setHeaders(Header.arrayFrom(object.getAsJsonArray("headers")));
         setProxy(Proxy.arrayFrom(object.getAsJsonArray("proxy")));
         setRules(Rule.arrayFrom(object.getAsJsonArray("rules")));
@@ -210,6 +217,8 @@ public class LiveConfig {
         setLives(Json.safeListElement(object, "lives").stream().map(e -> Live.objectFrom(e, spider)).distinct().collect(Collectors.toCollection(ArrayList::new)));
         Map<String, Live> items = Live.findAll().stream().collect(Collectors.toMap(Live::getName, Function.identity()));
         getLives().forEach(live -> live.sync(items.get(live.getName())));
+        // 首次加载时安排全部直播订阅检测。
+        SourceProbe.live(getLives(), false);
         // 设置直播源并按需启动直播。
         // 按评分降序排列直播订阅且保留同分顺序。
         List<Live> ranked = SourceRating.orderLives(getLives());

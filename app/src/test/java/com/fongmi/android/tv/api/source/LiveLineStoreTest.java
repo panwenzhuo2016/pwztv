@@ -27,7 +27,7 @@ public class LiveLineStoreTest {
         assertEquals(View.VISIBLE, channel.getLineVisible());
         try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class)) {
             SharedPreferences prefs = mock(SharedPreferences.class);
-            when(prefs.getInt(anyString(), anyInt())).thenReturn(0);
+            when(prefs.getInt(anyString(), anyInt())).thenAnswer(call -> call.getArgument(1));
             preferences.when(Prefers::getPrefers).thenReturn(prefs);
             // 单线路也显示来源名称或线路编号。
             assertEquals("Domestic backup [--]", channel.getLineText());
