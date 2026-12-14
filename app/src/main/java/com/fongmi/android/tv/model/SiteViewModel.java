@@ -220,28 +220,31 @@ public class SiteViewModel extends ViewModel {
     }
 
     public void categoryContent(String key, String tid, String page, boolean filter, HashMap<String, String> extend) {
-        // 捕获本次任务避免新请求替换等待中的结果。
-        execute(result, () -> {
-            Site site = VodConfig.get().getSite(key);
-            SpiderDebug.log("category", "key=%s,tid=%s,page=%s,filter=%s,extend=%s", key, tid, page, filter, extend);
-            if (site.getType() == 3) {
-                Spider spider = site.recent().spider();
-                String categoryContent = spider.categoryContent(tid, page, filter, extend);
-                SpiderDebug.log("category", categoryContent);
-                return Result.fromJson(categoryContent);
-            } else {
-                ArrayMap<String, String> params = new ArrayMap<>();
-                if (site.getType() == 1 && !extend.isEmpty()) params.put("f", App.gson().toJson(extend));
-                if (site.getType() == 4) params.put("ext", Util.base64(App.gson().toJson(extend), Util.URL_SAFE));
-                params.put("ac", site.getType() == 0 ? "videolist" : "detail");
-                params.put("t", tid);
-                params.put("pg", page);
-                // 复用采集请求并保持非首页请求行为。
-                String categoryContent = call(site, params);
-                SpiderDebug.log("category", categoryContent);
-                return Result.fromType(site.getType(), categoryContent);
-            }
-        });
+        // 读取指定来源的分类内容。
+        execute(result, () -> loadCategory(VodConfig.get().getSite(key), tid, page, filter, extend));
+    }
+
+    // 读取指定来源的分类内容。
+    Result loadCategory(Site site, String tid, String page, boolean filter, HashMap<String, String> extend) throws Exception {
+        String key = site.getKey();
+        SpiderDebug.log("category", "key=%s,tid=%s,page=%s,filter=%s,extend=%s", key, tid, page, filter, extend);
+        if (site.getType() == 3) {
+            Spider spider = site.recent().spider();
+            String categoryContent = spider.categoryContent(tid, page, filter, extend);
+            SpiderDebug.log("category", categoryContent);
+            return Result.fromJson(categoryContent);
+        } else {
+            ArrayMap<String, String> params = new ArrayMap<>();
+            if (site.getType() == 1 && !extend.isEmpty()) params.put("f", App.gson().toJson(extend));
+            if (site.getType() == 4) params.put("ext", Util.base64(App.gson().toJson(extend), Util.URL_SAFE));
+            params.put("ac", site.getType() == 0 ? "videolist" : "detail");
+            params.put("t", tid);
+            params.put("pg", page);
+            // 复用采集请求并保持非首页请求行为。
+            String categoryContent = call(site, params);
+            SpiderDebug.log("category", categoryContent);
+            return Result.fromType(site.getType(), categoryContent);
+        }
     }
 
     public void detailContent(String key, String id) {

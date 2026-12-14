@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingTop="12dp">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="44dp"
+        android:gravity="center_vertical" android:paddingHorizontal="10dp">
+        <View android:layout_width="3dp" android:layout_height="16dp" android:background="#75E7CD" />
+        <TextView android:id="@+id/title"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginStart="9dp"
+            android:ellipsize="end" android:maxLines="1"
+            android:textSize="18sp" android:textStyle="bold" android:textColor="@color/white" />
+        <TextView android:id="@+id/all"
+            android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:paddingStart="12dp" android:paddingEnd="4dp" android:gravity="center"
+            android:text="@string/home_all" android:textColor="#ACC3D9" android:textSize="13sp" />
+    </LinearLayout>
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rail" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:clipToPadding="false"
+        android:paddingStart="8dp" android:paddingEnd="4dp"
+        android:overScrollMode="never" android:nestedScrollingEnabled="false" />
+</LinearLayout>

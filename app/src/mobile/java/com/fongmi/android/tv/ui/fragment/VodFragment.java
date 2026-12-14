@@ -216,6 +216,16 @@ public class VodFragment extends BaseFragment implements ConfigCallback, SiteCal
         mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
     }
 
+    // 从首页片单打开对应的现有分类。
+    public void openCategory(Class type) {
+        for (int i = 0; i < mAdapter.getItemCount(); i++) {
+            if (mAdapter.get(i).equals(type)) {
+                onItemClick(i, type);
+                return;
+            }
+        }
+    }
+
     public Result getResult() {
         return mResult == null ? new Result() : mResult;
     }

@@ -22,9 +22,6 @@
 
     <!-- Vod -->
     <string name="vod_home">推荐</string>
-    <string name="home_featured">推荐影片</string>
-    <string name="home_view_details">查看详情</string>
-    <string name="home_more_videos">更多影片</string>
 
     <!-- Detail -->
     <string name="detail_flag">线路</string>

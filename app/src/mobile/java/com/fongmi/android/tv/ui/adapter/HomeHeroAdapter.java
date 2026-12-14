@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.model.HomeFeed;
 import com.fongmi.android.tv.databinding.AdapterHomeHeroBinding;
 import com.fongmi.android.tv.utils.ImgUtil;
 
@@ -25,13 +26,8 @@ public final class HomeHeroAdapter extends RecyclerView.Adapter<HomeHeroAdapter.
 
     // 根据首页影片更新推荐卡。
     public void show(List<Vod> videos) {
-        Vod next = null;
-        for (Vod video : videos) {
-            if (video != null && !video.isAction() && !video.isFolder() && !video.getName().isEmpty() && !video.getPic().isEmpty()) {
-                next = video;
-                break;
-            }
-        }
+        // 选取可直接打开的首张精选海报。
+        Vod next = HomeFeed.featured(videos);
         boolean hadItem = item != null;
         item = next;
         if (hadItem && item == null) notifyItemRemoved(0);
@@ -59,6 +55,7 @@ public final class HomeHeroAdapter extends RecyclerView.Adapter<HomeHeroAdapter.
         String subtitle = year.isEmpty() ? remark : remark.isEmpty() ? year : year + "  ·  " + remark;
         holder.binding.subtitle.setText(subtitle);
         holder.binding.subtitle.setVisibility(subtitle.isEmpty() ? View.GONE : View.VISIBLE);
+        holder.binding.card.setOnLongClickListener(view -> listener.onLongClick(video));
         holder.binding.card.setOnClickListener(view -> listener.onItemClick(video));
         // 加载封面并允许失败后重新请求。
         ImgUtil.load(name, video.getPic(), holder.binding.image);

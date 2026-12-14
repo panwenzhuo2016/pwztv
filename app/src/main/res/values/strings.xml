@@ -244,4 +244,9 @@
     <string name="source_probe_reason_certificate">Certificate error</string>
     <string name="source_probe_reason_network">Connection failed</string>
     <string name="source_probe_reason_process">Checker unavailable</string>
+    <string name="home_view_details">View details</string>
+    <string name="home_resume">Continue watching</string>
+    <string name="home_latest">Latest picks</string>
+    <string name="home_all">See all  ›</string>
+    <string name="home_featured">Featured</string>
 </resources>

@@ -1,0 +1,158 @@
+package com.fongmi.android.tv.model;
+
+import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.Constant;
+import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.bean.Class;
+import com.fongmi.android.tv.bean.Filter;
+import com.fongmi.android.tv.bean.Result;
+import com.fongmi.android.tv.bean.Site;
+import com.fongmi.android.tv.bean.Vod;
+import com.github.catvod.crawler.SpiderDebug;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Future;
+import java.util.function.BiConsumer;
+
+public final class HomeFeed {
+    private static final int MAX_ROWS = 6, MAX_ITEMS = 16, MIN_ITEMS = 4;
+    private static final Set<String> PRIMARY_TYPES = Set.of("电影", "電影", "电视剧", "電視劇", "剧集", "劇集", "连续剧", "連續劇", "综艺", "綜藝", "动漫", "動漫");
+    private Class fallback;
+    private List<Vod> fallbackItems = List.of();
+    private boolean hasShelf;
+    private final ArrayDeque<Class> queue = new ArrayDeque<>();
+    private final Set<String> seen = new HashSet<>();
+    private final SiteViewModel model;
+    private final Site site;
+    private final BiConsumer<Class, List<Vod>> append;
+    private Future<?> task;
+    private int generation;
+    // 跳过超时分类并忽略迟到结果。
+    private final Runnable timeout = this::expire;
+
+    // 仅为当前首页准备有限的分类队列。
+    public HomeFeed(SiteViewModel model, Site site, Result home, BiConsumer<Class, List<Vod>> append) {
+        this.model = model;
+        this.site = site;
+        this.append = append;
+        for (Vod item : home.getList()) if (item != null) seen.add(item.getId());
+        // 优先排列来源已有的大类并限制请求数量。
+        queue.addAll(categories(home.getTypes()));
+    }
+
+    // 优先排列来源已有的大类并限制请求数量。
+    static List<Class> categories(List<Class> types) {
+        List<Class> ordered = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (Class type : types) {
+            if (type == null || type.isHome() || type.isFolder() || type.getTypeName().isBlank() || type.getTypeId().isBlank()) continue;
+            if (ids.add(type.getTypeId())) ordered.add(type);
+        }
+        ordered.sort(Comparator.comparingInt(type -> PRIMARY_TYPES.contains(type.getTypeName().trim()) ? 0 : 1));
+        return new ArrayList<>(ordered.subList(0, Math.min(ordered.size(), MAX_ROWS)));
+    }
+
+    // 选取可直接打开的首张精选海报。
+    public static Vod featured(List<Vod> items) {
+        for (Vod item : items) {
+            if (item != null && !item.isAction() && !item.isFolder() && !item.getName().isEmpty() && !item.getPic().isEmpty()) return item;
+        }
+        return null;
+    }
+
+    // 排除重复影片和不适合横滑的功能入口。
+    static List<Vod> unique(List<Vod> items, Set<String> seen) {
+        List<Vod> row = new ArrayList<>();
+        for (Vod item : items) {
+            if (item == null || item.isAction() || item.isFolder() || item.getName().isBlank() || item.getId().isEmpty()) continue;
+            if (seen.add(item.getId())) row.add(item);
+            if (row.size() == MAX_ITEMS) break;
+        }
+        return row;
+    }
+
+    // 接近末行时只请求下一个分类首页。
+    public void next() {
+        if (task != null || site != VodConfig.get().getHome()) return;
+        if (queue.isEmpty()) {
+            if (!hasShelf && fallback != null) {
+                hasShelf = true;
+                append.accept(fallback, fallbackItems);
+            }
+            return;
+        }
+        Class type = queue.remove();
+        int token = ++generation;
+        Set<String> existing = new HashSet<>(seen);
+        task = App.submit(() -> {
+            List<Vod> row = new ArrayList<>();
+            try {
+                HashMap<String, String> params = new HashMap<>();
+                for (Filter filter : type.getFilters()) if (filter.getInit() != null) params.put(filter.getKey(), filter.getInit());
+                // 读取指定来源的分类内容。
+                Result result = model.loadCategory(site, type.getTypeId(), "1", true, params);
+                if (result != null) {
+                    // 排除重复影片和不适合横滑的功能入口。
+                    row.addAll(unique(result.getList(), existing));
+                    if (row.size() < MIN_ITEMS && result.getPageCount() > 1 && !Thread.currentThread().isInterrupted()) {
+                        // 读取指定来源的分类内容。
+                        Result more = model.loadCategory(site, type.getTypeId(), "2", true, params);
+                        // 排除重复影片和不适合横滑的功能入口。
+                        if (more != null) row.addAll(unique(more.getList(), existing));
+                    }
+                }
+            } catch (Exception error) {
+                if (Thread.currentThread().isInterrupted()) return;
+                SpiderDebug.log("home", "site=%s,type=%s,error=%s", site.getKey(), type.getTypeId(), error.getClass().getSimpleName());
+            }
+            // 只把当前轮次的非空片单送回首页。
+            App.post(() -> deliver(token, type, row.subList(0, Math.min(row.size(), MAX_ITEMS))));
+        });
+        App.post(timeout, Constant.TIMEOUT_HOME);
+    }
+
+    // 只把当前轮次的非空片单送回首页。
+    private void deliver(int token, Class type, List<Vod> row) {
+        if (token != generation) return;
+        App.removeCallbacks(timeout);
+        task = null;
+        if (site != VodConfig.get().getHome()) return;
+        if (row.size() < MIN_ITEMS) {
+            if (!hasShelf && row.size() > fallbackItems.size()) {
+                fallback = type;
+                fallbackItems = row;
+            }
+            // 接近末行时只请求下一个分类首页。
+            next();
+            return;
+        }
+        hasShelf = true;
+        for (Vod item : row) seen.add(item.getId());
+        append.accept(type, row);
+    }
+
+    // 跳过超时分类并忽略迟到结果。
+    private void expire() {
+        generation++;
+        if (task != null) task.cancel(true);
+        task = null;
+        // 接近末行时只请求下一个分类首页。
+        next();
+    }
+
+    // 换源或退出时取消剩余片单。
+    public void close() {
+        queue.clear();
+        fallback = null;
+        App.removeCallbacks(timeout);
+        generation++;
+        if (task != null) task.cancel(true);
+        task = null;
+    }
+}

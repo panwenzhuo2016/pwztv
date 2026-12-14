@@ -238,4 +238,9 @@
     <string name="source_probe_reason_certificate">憑證錯誤</string>
     <string name="source_probe_reason_network">連線失敗</string>
     <string name="source_probe_reason_process">檢測程序異常</string>
+    <string name="home_view_details">查看詳情</string>
+    <string name="home_resume">繼續觀看</string>
+    <string name="home_latest">近期推薦</string>
+    <string name="home_all">查看全部  ›</string>
+    <string name="home_featured">今日精選</string>
 </resources>

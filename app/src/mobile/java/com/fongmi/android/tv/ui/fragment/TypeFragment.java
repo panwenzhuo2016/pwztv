@@ -15,6 +15,10 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.Setting;
+import com.fongmi.android.tv.bean.History;
+import com.fongmi.android.tv.model.HomeFeed;
+import com.fongmi.android.tv.ui.adapter.HomeShelfAdapter;
 import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
@@ -51,6 +55,9 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private CustomScroller mScroller;
     private SiteViewModel mViewModel;
     private VodAdapter mAdapter;
+    private HomeShelfAdapter shelves;
+    private HomeFeed feed;
+    private int historyGeneration;
     // 为首页推荐卡复用影片点击操作。
     private final HomeHeroAdapter mHero = new HomeHeroAdapter(this);
 
@@ -139,19 +146,17 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     // 配置首页推荐卡及影片列表布局。
     private void setStyle(Style style) {
+        if (isHome()) {
+            mBinding.recycler.setLayoutManager(new LinearLayoutManager(requireActivity()));
+            mBinding.recycler.setItemAnimator(null);
+            return;
+        }
         mAdapter = new VodAdapter(this, style, Product.getSpec(requireActivity(), style));
-        mBinding.recycler.setAdapter(isHome() ? new ConcatAdapter(mHero, mAdapter) : mAdapter);
+        mBinding.recycler.setAdapter(mAdapter);
         if (style.isList()) {
             mBinding.recycler.setLayoutManager(new LinearLayoutManager(requireActivity()));
         } else {
             GridLayoutManager grid = new GridLayoutManager(getContext(), Product.getColumn(requireActivity(), style));
-            grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
-                // 首页推荐卡占满网格宽度。
-                @Override public int getSpanSize(int position) {
-                    // 返回可展示的推荐卡数量。
-                    return isHome() && mHero.getItemCount() > 0 && position == 0 ? grid.getSpanCount() : 1;
-                }
-            });
             mBinding.recycler.setLayoutManager(grid);
         }
     }
@@ -177,11 +182,14 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     private void getVideo() {
         mScroller.reset();
+        if (isHome()) {
+            // 刷新影片内容及首页推荐卡。
+            setAdapter(getParent().getResult());
+            return;
+        }
         mAdapter.clear(() -> {
             if (!mBinding.swipeLayout.isRefreshing()) mBinding.progressLayout.showProgress();
-            // 刷新影片内容及首页推荐卡。
-            if (isHome()) setAdapter(getParent().getResult());
-            else getVideo(getTypeId(), "1");
+            getVideo(getTypeId(), "1");
         });
     }
 
@@ -192,14 +200,69 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     // 刷新影片内容及首页推荐卡。
     private void setAdapter(Result result) {
         List<Vod> videos = result.getList();
-        // 根据首页影片更新推荐卡。
-        if (isHome()) mHero.show(videos);
         boolean first = mScroller.first();
         int size = videos.size();
         mBinding.progressLayout.showContent(first, size);
         mBinding.swipeLayout.setRefreshing(false);
         mScroller.endLoading(result);
-        if (size > 0) addVideo(result);
+        // 将首页内容组织成可独立滚动的片单。
+        if (isHome()) showHome(result);
+        else if (size > 0) addVideo(result);
+    }
+
+    // 将首页内容组织成可独立滚动的片单。
+    private void showHome(Result result) {
+        // 换源或退出时取消剩余片单。
+        if (feed != null) feed.close();
+        // 根据首页影片更新推荐卡。
+        mHero.show(result.getList());
+        VodFragment parent = (VodFragment) getParent().requireParentFragment();
+        // 绑定首页横滑片单的导航与加载入口。
+        // 从首页片单打开对应的现有分类。
+        shelves = new HomeShelfAdapter(requireActivity(), this, parent::openCategory, () -> {
+            // 接近末行时只请求下一个分类首页。
+            if (feed != null) feed.next();
+        });
+        // 仅为当前首页准备有限的分类队列。
+        // 追加推荐或分类片单并保留已浏览位置。
+        feed = new HomeFeed(mViewModel, VodConfig.get().getHome(), result, shelves::append);
+        List<Vod> picks = new java.util.ArrayList<>(result.getList());
+        // 选取可直接打开的首张精选海报。
+        Vod featured = HomeFeed.featured(picks);
+        if (featured != null) picks.removeIf(item -> item == featured);
+        // 追加推荐或分类片单并保留已浏览位置。
+        shelves.append(null, picks);
+        mBinding.recycler.setAdapter(new ConcatAdapter(mHero, shelves));
+        // 接近末行时只请求下一个分类首页。
+        feed.next();
+        // 在后台读取当前配置的最近观看。
+        if (isResumed()) refreshHistory();
+    }
+
+    // 返回首页时同步最新进度。
+    @Override public void onResume() {
+        super.onResume();
+        // 在后台读取当前配置的最近观看。
+        if (shelves != null) refreshHistory();
+    }
+
+    // 在后台读取当前配置的最近观看。
+    private void refreshHistory() {
+        int token = ++historyGeneration;
+        if (Setting.isIncognito()) {
+            // 只更新继续观看并在无记录时移除。
+            shelves.history(List.of());
+            return;
+        }
+        int cid = VodConfig.getCid();
+        App.execute(() -> {
+            List<History> items = History.get(cid);
+            App.post(() -> {
+                if (historyGeneration != token || shelves == null || cid != VodConfig.getCid()) return;
+                // 只更新继续观看并在无记录时移除。
+                shelves.history(items.subList(0, Math.min(items.size(), 12)));
+            });
+        });
     }
 
     private void addVideo(Result result) {
@@ -239,6 +302,12 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     public void onDestroyView() {
         // 页面销毁时使未执行的刷新失效。
         mHomeRefresh.cancel();
+        // 换源或退出时取消剩余片单。
+        if (feed != null) feed.close();
+        feed = null;
+        historyGeneration++;
+        if (shelves != null) mBinding.recycler.setAdapter(null);
+        shelves = null;
         super.onDestroyView();
     }
 

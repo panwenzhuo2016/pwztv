@@ -11,7 +11,7 @@
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/card"
         android:layout_width="match_parent"
-        android:layout_height="230dp"
+        android:layout_height="208dp"
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
@@ -25,22 +25,12 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <LinearLayout
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/image"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="horizontal">
-
-                <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="4" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/image"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="6"
-                    android:contentDescription="@null"
-                    android:scaleType="centerCrop"
-                    tools:src="@drawable/artwork" />
-            </LinearLayout>
+                android:contentDescription="@null"
+                android:scaleType="centerCrop" />
 
             <View
                 android:layout_width="match_parent"
@@ -66,7 +56,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.06"
                     android:text="@string/home_featured"
-                    android:textColor="#A9C8F0"
+                    android:textColor="#69EDCE"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -78,7 +68,7 @@
                     android:ellipsize="end"
                     android:maxLines="2"
                     android:textColor="@color/white"
-                    android:textSize="23sp"
+                    android:textSize="22sp"
                     android:textStyle="bold"
                     tools:text="精彩影片" />
 
@@ -96,7 +86,7 @@
                 <com.google.android.material.textview.MaterialTextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/home_hero_action"
                     android:gravity="center"
                     android:minHeight="36dp"
@@ -112,13 +102,4 @@
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <com.google.android.material.textview.MaterialTextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="22dp"
-        android:layout_marginBottom="4dp"
-        android:text="@string/home_more_videos"
-        android:textColor="@color/white"
-        android:textSize="17sp"
-        android:textStyle="bold" />
 </LinearLayout>

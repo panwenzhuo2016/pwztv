@@ -21,7 +21,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.Product;
+import com.fongmi.android.tv.Setting;
+import com.fongmi.android.tv.model.HomeFeed;
+import com.fongmi.android.tv.ui.presenter.TvHeroPresenter;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.TvUpdater;
 import com.fongmi.android.tv.api.config.LiveConfig;
@@ -67,7 +69,6 @@ import com.fongmi.android.tv.utils.PermissionUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.github.catvod.net.OkHttp;
-import com.google.common.collect.Lists;
 
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
@@ -87,6 +88,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     private SiteViewModel mViewModel;
     private Result mResult;
     private Clock mClock;
+    private HomeFeed feed;
+    private final Object loading = new Object();
 
     private Site getHome() {
         return VodConfig.get().getHome();
@@ -140,6 +143,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
                 mBinding.toolbar.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
                 if (mPresenter.isDelete()) setHistoryDelete(false);
+                // 接近末行时只请求下一个分类首页。
+                if (feed != null && position >= mAdapter.size() - 2) feed.next();
             }
         });
     }
@@ -167,7 +172,10 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     private void setRecyclerView() {
         CustomSelector selector = new CustomSelector();
         selector.addPresenter(Integer.class, new HeaderPresenter());
-        selector.addPresenter(String.class, new ProgressPresenter());
+        selector.addPresenter(Object.class, new ProgressPresenter());
+        selector.addPresenter(String.class, new HeaderPresenter());
+        // 复用电视端的点播点击和长按操作。
+        selector.addPresenter(TvHeroPresenter.Feature.class, new TvHeroPresenter(this));
         selector.addPresenter(Vod.class, new VodPresenter(this, Style.list()));
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16), VodPresenter.class);
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16), FuncPresenter.class);
@@ -182,7 +190,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         mViewModel.result.observe(this, result -> {
             setTitle();
             if (result.hasMsg()) Notify.show(result.getMsg());
-            mAdapter.remove("progress");
+            mAdapter.remove(loading);
+            // 展示电视精选卡和可横向浏览的推荐。
             addVideo(mResult = result);
             Cache.clear().put(result);
         });
@@ -191,7 +200,6 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
         mAdapter.add(new ListRow(mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this))));
-        mAdapter.add(R.string.home_history);
         mAdapter.add(R.string.home_recommend);
     }
 
@@ -257,30 +265,49 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     }
 
     private void getVideo() {
+        // 换源或退出时取消剩余片单。
+        if (feed != null) feed.close();
+        feed = null;
         setTitle();
         mResult = Result.empty();
         int index = getRecommendIndex();
-        boolean gone = mAdapter.indexOf("progress") == -1;
+        boolean gone = mAdapter.indexOf(loading) == -1;
         boolean hasItem = gone && mAdapter.size() > index;
         if (hasItem) mAdapter.removeItems(index, mAdapter.size() - index);
-        if (gone) mAdapter.add("progress");
+        if (gone) mAdapter.add(loading);
         // 首页单源最多等待八秒并自动选择可用来源。
         mViewModel.homeContent();
     }
 
+    // 展示电视精选卡和可横向浏览的推荐。
     private void addVideo(Result result) {
         Style style = result.getStyle(getHome().getStyle());
-        if (style.isList()) mAdapter.addAll(mAdapter.size(), result.getList());
-        else addGrid(result.getList(), style);
+        List<Vod> items = new ArrayList<>(result.getList());
+        // 选取可直接打开的首张精选海报。
+        Vod hero = HomeFeed.featured(items);
+        if (hero != null) {
+            mAdapter.add(new TvHeroPresenter.Feature(hero));
+            items.removeIf(item -> item == hero);
+        }
+        if (style.isList()) mAdapter.addAll(mAdapter.size(), items);
+        // 追加可用遥控器横向浏览的片单。
+        else addShelf(null, items, style);
+        // 仅为当前首页准备有限的分类队列。
+        feed = new HomeFeed(mViewModel, getHome(), result, (type, videos) -> {
+            // 追加可用遥控器横向浏览的片单。
+            addShelf(type.getTypeName(), videos, Style.rect());
+        });
+        // 接近末行时只请求下一个分类首页。
+        feed.next();
     }
 
-    private void addGrid(List<Vod> items, Style style) {
-        // 计算电视端指定样式的列数。
-        for (List<Vod> part : Lists.partition(items, Product.getColumn(style))) {
-            ArrayObjectAdapter adapter = new ArrayObjectAdapter(new VodPresenter(this, style));
-            adapter.setItems(part, new BaseDiffCallback<Vod>());
-            mAdapter.add(new ListRow(adapter));
-        }
+    // 追加可用遥控器横向浏览的片单。
+    private void addShelf(String title, List<Vod> items, Style style) {
+        if (items.isEmpty()) return;
+        if (title != null) mAdapter.add(title);
+        ArrayObjectAdapter adapter = new ArrayObjectAdapter(new VodPresenter(this, style));
+        adapter.setItems(items, new BaseDiffCallback<Vod>());
+        mAdapter.add(new ListRow(adapter));
     }
 
     private void setFunc() {
@@ -300,13 +327,15 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     }
 
     private void getHistory(boolean renew) {
-        List<History> items = History.get();
-        int historyIndex = getHistoryIndex();
-        int recommendIndex = getRecommendIndex();
-        boolean exist = recommendIndex - historyIndex == 2;
+        List<History> items = Setting.isIncognito() ? List.of() : History.get();
+        int header = mAdapter.indexOf(R.string.home_history);
+        if (header >= 0 && (items.isEmpty() || renew)) mAdapter.removeItems(header, 2);
         if (renew) mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        if ((items.isEmpty() && exist) || (renew && exist)) mAdapter.removeItems(historyIndex, 1);
-        if ((!items.isEmpty() && !exist) || (renew && exist)) mAdapter.add(historyIndex, new ListRow(mHistoryAdapter));
+        if (!items.isEmpty() && (header < 0 || renew)) {
+            int index = mAdapter.indexOf(R.string.home_recommend);
+            mAdapter.add(index, R.string.home_history);
+            mAdapter.add(index + 1, new ListRow(mHistoryAdapter));
+        }
         mHistoryAdapter.setItems(items, new BaseDiffCallback<History>());
     }
 
@@ -316,14 +345,17 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     }
 
     private void clearHistory() {
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        // 一并移除空历史行及其标题。
+        removeHistoryRow();
         History.delete(VodConfig.getCid());
         mPresenter.setDelete(false);
         mHistoryAdapter.clear();
     }
 
-    private int getHistoryIndex() {
-        return mAdapter.indexOf(R.string.home_history) + 1;
+    // 一并移除空历史行及其标题。
+    private void removeHistoryRow() {
+        int header = mAdapter.indexOf(R.string.home_history);
+        if (header >= 0) mAdapter.removeItems(header, 2);
     }
 
     private int getRecommendIndex() {
@@ -457,7 +489,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     public void onItemDelete(History item) {
         mHistoryAdapter.remove(item.delete());
         if (mHistoryAdapter.size() > 0) return;
-        mAdapter.removeItems(getHistoryIndex(), 1);
+        // 一并移除空历史行及其标题。
+        removeHistoryRow();
         mPresenter.setDelete(false);
     }
 
@@ -522,6 +555,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
 
     @Override
     protected void onDestroy() {
+        // 换源或退出时取消剩余片单。
+        if (feed != null) feed.close();
         CacheManager.get().release();
         LiveConfig.get().clear();
         VodConfig.get().clear();
