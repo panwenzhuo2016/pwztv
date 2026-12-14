@@ -116,7 +116,7 @@ class BuildAllTest(unittest.TestCase):
 
     # 反查各入口仅构建发布所选包并保留其他产物。
     def test_each_entry_builds_and_publishes_only_its_selected_apk(self):
-        entries = [('build_unified.bat', 'universal', 'unified', 'p-unified-arm.apk', 'UnifiedUniversal')]
+        entries = [('build_unified.bat', 'universal', 'unified', 'pantv.apk', 'UnifiedUniversal')]
         for entry, abi, mode, name, variant in entries:
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
                 wrapper = (build.ROOT / entry).read_bytes()
@@ -336,7 +336,7 @@ class BuildAllTest(unittest.TestCase):
         command = build.gradle_command(options)
         self.assertEqual([':app:assembleUnifiedUniversalRelease'],
                          [part for part in command if part.startswith(':app:')])
-        self.assertEqual('p-unified-arm.apk', build.APK_NAMES[('unified', 'universal')])
+        self.assertEqual('pantv.apk', build.APK_NAMES[('unified', 'universal')])
         with self.assertRaises(SystemExit):
             # 解析设备架构构建类型及Python选项。
             build.build_options(['--mode', 'unified'])

@@ -16,7 +16,7 @@ Release 和 Debug 的 APK 名称相同，但输出目录和缓存独立。统一
 
 | 打包入口 | 安装包 | 设备 |
 | --- | --- | --- |
-| `build_unified.bat` | `p-unified-arm.apk` | ARM 32/64 位安卓手机、平板、电视、盒子、投影 |
+| `build_unified.bat` | `pantv_日期时间.apk` | ARM 32/64 位安卓手机、平板、电视、盒子、投影 |
 
 极米需支持安装第三方安卓应用；iPhone、iPad 不支持这些 APK。
 

@@ -29,7 +29,7 @@ APK_NAMES = {
     ("leanback", "armeabi_v7a"): "p-tv32.apk",
     ("mobile", "universal"): "p-arm.apk",
     ("leanback", "universal"): "p-tv-arm.apk",
-    ("unified", "universal"): "p-unified-arm.apk",
+    ("unified", "universal"): "pantv.apk",
 }
 PYTHON_NATIVE_PREFIXES = (
     "libpython", "libchaquopy", "libcrypto_python", "libssl_python", "libsqlite3_python",
