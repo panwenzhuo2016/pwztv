@@ -386,8 +386,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
 
     // 初始化点播播放器并启用弱网缓冲。
     private void setVideoView() {
-        // 为点播启用弱网策略并配置当前来源自动恢复。
-        mPlayers.configureVodPlayback(Setting.isChange());
+        // 为点播启用弱网策略并观察稳定播放。
+        mPlayers.configureVodPlayback();
         mPlayers.init(mBinding.exo);
         PlaybackService.start(mPlayers);
         ExoUtil.setSubtitleView(mBinding.exo);
@@ -613,8 +613,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
             scheduleRetry();
             return;
         }
-        // 为点播启用弱网策略并配置当前来源自动恢复。
-        mPlayers.configureVodPlayback(Setting.isChange() && getSite().getChangeable() != 2);
+        // 为点播启用弱网策略并观察稳定播放。
+        mPlayers.configureVodPlayback();
         result.getUrl().set(mQualityAdapter.getPosition());
         if (result.hasArtwork()) setArtwork(result.getArtwork());
         if (result.hasPosition()) mHistory.setPosition(result.getPosition());

@@ -195,6 +195,7 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         mBinding.control.action.config.setOnClickListener(view -> onConfig());
         mBinding.control.action.invert.setOnClickListener(view -> onInvert());
         mBinding.control.action.across.setOnClickListener(view -> onAcross());
+        // 切换直播播放失败时的自动换线。
         mBinding.control.action.change.setOnClickListener(view -> onChange());
         mBinding.control.action.player.setOnClickListener(view -> onChoose());
         mBinding.control.action.decode.setOnClickListener(view -> onDecode());
@@ -215,8 +216,8 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
 
     // 初始化直播播放器并启用短缓冲及卡顿观察。
     private void setVideoView() {
-        // 为直播启用短缓冲并遵守自动换线设置。
-        mPlayers.configureLivePlayback(Setting.isChange());
+        // 为直播启用短缓冲并观察稳定播放。
+        mPlayers.configureLivePlayback();
         mPlayers.init(mBinding.exo);
         PlaybackService.start(mPlayers);
         setScale(Setting.getLiveScale());
@@ -440,12 +441,10 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         mBinding.control.action.across.setActivated(Setting.isAcross());
     }
 
-    // 同步直播自动换线开关与卡顿观察策略。
+    // 切换直播播放失败时的自动换线。
     private void onChange() {
         setR1Callback();
         Setting.putChange(!Setting.isChange());
-        // 为直播启用短缓冲并遵守自动换线设置。
-        mPlayers.configureLivePlayback(Setting.isChange());
         mBinding.control.action.change.setActivated(Setting.isChange());
     }
 
@@ -773,8 +772,8 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         LiveLineStore store = LiveLineStore.get();
         // 查询地址是否被用户标记为内容不符。
         if (mChannel == null || store.isBlocked(mChannel.getCurrent())) return;
-        // 为直播启用短缓冲并遵守自动换线设置。
-        mPlayers.configureLivePlayback(Setting.isChange());
+        // 为直播启用短缓冲并观察稳定播放。
+        mPlayers.configureLivePlayback();
         mPlayers.start(result, false, getTimeout());
     }
 

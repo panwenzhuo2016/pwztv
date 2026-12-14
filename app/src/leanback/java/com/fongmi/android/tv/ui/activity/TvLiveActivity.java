@@ -190,6 +190,7 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         mBinding.control.action.setOnClickListener(view -> onAction());
         mBinding.control.invert.setOnClickListener(view -> onInvert());
         mBinding.control.across.setOnClickListener(view -> onAcross());
+        // 切换直播播放失败时的自动换线。
         mBinding.control.change.setOnClickListener(view -> onChange());
         mBinding.control.player.setOnClickListener(view -> onChoose());
         mBinding.control.decode.setOnClickListener(view -> onDecode());
@@ -214,8 +215,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
 
     // 初始化直播播放器并启用短缓冲及卡顿观察。
     private void setVideoView() {
-        // 为直播启用短缓冲并遵守自动换线设置。
-        mPlayers.configureLivePlayback(Setting.isChange());
+        // 为直播启用短缓冲并观察稳定播放。
+        mPlayers.configureLivePlayback();
         mPlayers.init(mBinding.exo);
         PlaybackService.start(mPlayers);
         setScale(Setting.getLiveScale());
@@ -451,11 +452,9 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         mBinding.control.across.setActivated(Setting.isAcross());
     }
 
-    // 同步直播自动换线开关与卡顿观察策略。
+    // 切换直播播放失败时的自动换线。
     private void onChange() {
         Setting.putChange(!Setting.isChange());
-        // 为直播启用短缓冲并遵守自动换线设置。
-        mPlayers.configureLivePlayback(Setting.isChange());
         mBinding.control.change.setActivated(Setting.isChange());
     }
 
@@ -772,8 +771,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         LiveLineStore store = LiveLineStore.get();
         // 查询地址是否被用户标记为内容不符。
         if (mChannel == null || store.isBlocked(mChannel.getCurrent())) return;
-        // 为直播启用短缓冲并遵守自动换线设置。
-        mPlayers.configureLivePlayback(Setting.isChange());
+        // 为直播启用短缓冲并观察稳定播放。
+        mPlayers.configureLivePlayback();
         mPlayers.start(result, false, getTimeout());
     }
 

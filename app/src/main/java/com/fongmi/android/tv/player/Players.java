@@ -124,8 +124,8 @@ public class Players implements Player.Listener, ParseCallback {
         builder = new StringBuilder();
         provider = new ErrorMsgProvider();
         runnable = () -> ErrorEvent.timeout(tag);
-        // 复用播放器回调执行换线与稳定播放通知。
-        playbackWatchdog = new PlaybackWatchdog(() -> exoPlayer, () -> ErrorEvent.timeout(tag),
+        // 复用播放器回调发送稳定播放通知。
+        playbackWatchdog = new PlaybackWatchdog(() -> exoPlayer,
                 () -> PlayerEvent.state(tag, PlayerEvent.STABLE));
         formatter = new Formatter(builder, Locale.getDefault());
         audioManager = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
@@ -167,16 +167,16 @@ public class Players implements Player.Listener, ParseCallback {
         this.view = view;
     }
 
-    // 为点播启用弱网策略并配置当前来源自动恢复。
-    public void configureVodPlayback(boolean recover) {
-        // 按播放场景观察卡顿并遵守自动换线设置。
-        playbackWatchdog.configure(PlaybackMode.VOD, recover);
+    // 为点播启用弱网策略并观察稳定播放。
+    public void configureVodPlayback() {
+        // 按播放场景观察稳定播放状态。
+        playbackWatchdog.configure(PlaybackMode.VOD);
     }
 
-    // 为直播启用短缓冲并遵守自动换线设置。
-    public void configureLivePlayback(boolean recover) {
-        // 按播放场景观察卡顿并遵守自动换线设置。
-        playbackWatchdog.configure(PlaybackMode.LIVE, recover);
+    // 为直播启用短缓冲并观察稳定播放。
+    public void configureLivePlayback() {
+        // 按播放场景观察稳定播放状态。
+        playbackWatchdog.configure(PlaybackMode.LIVE);
     }
 
     public void setDanmakuView(DanmakuView view) {
