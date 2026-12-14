@@ -60,7 +60,7 @@ import com.fongmi.android.tv.ui.custom.CustomKeyDownLive;
 import com.fongmi.android.tv.ui.custom.CustomLiveListView;
 import com.fongmi.android.tv.ui.dialog.TvHistoryDialog;
 import com.fongmi.android.tv.ui.dialog.TvLiveDialog;
-import com.fongmi.android.tv.ui.dialog.PassDialog;
+import com.fongmi.android.tv.ui.dialog.TvPassDialog;
 import com.fongmi.android.tv.ui.dialog.SubtitleDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
 import com.fongmi.android.tv.ui.presenter.ChannelPresenter;
@@ -608,11 +608,13 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
     }
 
     @Override
+    // 处理电视频道点击。
     public void onItemClick(Group item) {
         mChannelAdapter.setItems(setWidth(item).getChannel(), null);
         mBinding.channel.setSelectedPosition(Math.max(item.getPosition(), 0));
         if (!item.isKeep() || ++count < 5 || mHides.isEmpty()) return;
-        PassDialog.create().show(this);
+        // 创建电视密码弹窗。
+        TvPassDialog.create().show(this);
         App.removeCallbacks(mR4);
         resetPass();
     }

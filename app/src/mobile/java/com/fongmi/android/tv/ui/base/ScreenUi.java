@@ -10,6 +10,10 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public final class ScreenUi {
 
+    // 按设备类型配置页面恢复。
+    public static void installFragmentFactory(AppCompatActivity activity) {
+    }
+
     // 按设备类型设置页面显示。
     public static void prepare(AppCompatActivity activity) {
         EdgeToEdge.enable(activity, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));

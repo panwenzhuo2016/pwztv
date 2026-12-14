@@ -20,16 +20,18 @@ import com.fongmi.android.tv.ui.base.BaseFragment;
 import java.util.HashMap;
 import java.util.Optional;
 
-public class FolderFragment extends BaseFragment {
+public class TvFolderFragment extends BaseFragment {
 
     private FragmentFolderBinding mBinding;
     private Class mType;
 
-    public static FolderFragment newInstance(String key, Class type) {
+    // 创建电视页面片段。
+    public static TvFolderFragment newInstance(String key, Class type) {
         Bundle args = new Bundle();
         args.putString("key", key);
         args.putParcelable("type", type);
-        FolderFragment fragment = new FolderFragment();
+        // 创建电视页面片段。
+        TvFolderFragment fragment = new TvFolderFragment();
         fragment.setArguments(args);
         return fragment;
     }
@@ -42,8 +44,9 @@ public class FolderFragment extends BaseFragment {
         return getArguments().getParcelable("type");
     }
 
-    private TypeFragment getChild() {
-        return (TypeFragment) getChildFragmentManager().findFragmentById(R.id.container);
+    // 获取电视下级文件夹。
+    private TvTypeFragment getChild() {
+        return (TvTypeFragment) getChildFragmentManager().findFragmentById(R.id.container);
     }
 
     private VodActivity getParent() {
@@ -56,9 +59,11 @@ public class FolderFragment extends BaseFragment {
     }
 
     @Override
+    // 初始化页面视图。
     protected void initView() {
         mType = getType();
-        getChildFragmentManager().beginTransaction().replace(R.id.container, TypeFragment.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder())).commit();
+        // 创建电视页面片段。
+        getChildFragmentManager().beginTransaction().replace(R.id.container, TvTypeFragment.newInstance(getKey(), mType.getTypeId(), mType.getStyle(), getExtend(), mType.isFolder())).commit();
     }
 
     private HashMap<String, String> getExtend() {
@@ -67,10 +72,13 @@ public class FolderFragment extends BaseFragment {
         return extend;
     }
 
+    // 打开电视文件夹。
     public void openFolder(String typeId, HashMap<String, String> extend) {
-        TypeFragment next = TypeFragment.newInstance(getKey(), typeId, mType.getStyle(), extend, mType.isFolder());
+        // 创建电视页面片段。
+        TvTypeFragment next = TvTypeFragment.newInstance(getKey(), typeId, mType.getStyle(), extend, mType.isFolder());
         FragmentTransaction ft = getChildFragmentManager().beginTransaction();
         Optional.ofNullable(getParent()).ifPresent(VodActivity::closeFilter);
+        // 获取电视下级文件夹。
         Optional.ofNullable(getChild()).ifPresent(ft::hide);
         ft.add(R.id.container, next);
         ft.addToBackStack(null);
@@ -78,11 +86,15 @@ public class FolderFragment extends BaseFragment {
     }
 
     public void toggleFilter(boolean visible) {
+        // 获取电视下级文件夹。
         Optional.ofNullable(getChild()).ifPresent(f -> f.toggleFilter(visible));
     }
 
+    // 刷新电视文件夹。
     public void onRefresh() {
-        Optional.ofNullable(getChild()).ifPresent(TypeFragment::onRefresh);
+        // 刷新电视文件夹。
+        // 获取电视下级文件夹。
+        Optional.ofNullable(getChild()).ifPresent(TvTypeFragment::onRefresh);
     }
 
     public boolean canBack() {
@@ -96,6 +108,7 @@ public class FolderFragment extends BaseFragment {
     @Override
     public void setUserVisibleHint(boolean isVisibleToUser) {
         super.setUserVisibleHint(isVisibleToUser);
+        // 获取电视下级文件夹。
         if (mBinding != null && !isVisibleToUser) Optional.ofNullable(getChild()).ifPresent(f -> f.setUserVisibleHint(false));
     }
 }

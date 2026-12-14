@@ -35,6 +35,8 @@ public abstract class BaseActivity extends AppCompatActivity {
     // 按设备类型初始化页面。
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // 按设备类型配置页面恢复。
+        ScreenUi.installFragmentFactory(this);
         super.onCreate(savedInstanceState);
         boolean leanback = Util.isLeanback();
         // 按设备类型设置页面显示。

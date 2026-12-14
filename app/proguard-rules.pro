@@ -2,6 +2,9 @@
 -keep class com.fongmi.quickjs.method.** { *; }
 -keep class com.fongmi.android.tv.bean.** { *; }
 
+# 保持页面状态保存的 Fragment 类名稳定。
+-keepnames class com.fongmi.android.tv.ui.** extends androidx.fragment.app.Fragment
+
 # Gson
 -keep class com.google.gson.** { *; }
 

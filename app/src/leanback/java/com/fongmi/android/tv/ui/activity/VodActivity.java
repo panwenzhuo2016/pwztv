@@ -24,7 +24,7 @@ import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.databinding.ActivityVodBinding;
 import com.fongmi.android.tv.ui.base.BaseActivity;
-import com.fongmi.android.tv.ui.fragment.FolderFragment;
+import com.fongmi.android.tv.ui.fragment.TvFolderFragment;
 import com.fongmi.android.tv.ui.presenter.TypePresenter;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -61,8 +61,9 @@ public class VodActivity extends BaseActivity implements TypePresenter.OnClickLi
         return (Class) mAdapter.get(mBinding.pager.getCurrentItem());
     }
 
-    private FolderFragment getFragment() {
-        return (FolderFragment) mBinding.pager.getAdapter().instantiateItem(mBinding.pager, mBinding.pager.getCurrentItem());
+    // 获取当前电视页面。
+    private TvFolderFragment getFragment() {
+        return (TvFolderFragment) mBinding.pager.getAdapter().instantiateItem(mBinding.pager, mBinding.pager.getCurrentItem());
     }
 
     @Override
@@ -133,6 +134,7 @@ public class VodActivity extends BaseActivity implements TypePresenter.OnClickLi
 
     private void updateFilter(Class item) {
         item.setFilter(!item.getFilter());
+        // 获取当前电视页面。
         getFragment().toggleFilter(item.getFilter());
         mAdapter.notifyArrayItemRangeChanged(mAdapter.indexOf(item), 1);
     }
@@ -148,6 +150,7 @@ public class VodActivity extends BaseActivity implements TypePresenter.OnClickLi
 
     @Override
     public void onRefresh(Class item) {
+        // 获取当前电视页面。
         getFragment().onRefresh();
     }
 
@@ -160,6 +163,7 @@ public class VodActivity extends BaseActivity implements TypePresenter.OnClickLi
     @Override
     protected void onBackInvoked() {
         if (isFilterVisible()) updateFilter();
+        // 获取当前电视页面。
         else if (getFragment().canBack()) getFragment().goBack();
         else super.onBackInvoked();
     }
@@ -172,9 +176,11 @@ public class VodActivity extends BaseActivity implements TypePresenter.OnClickLi
 
         @NonNull
         @Override
+        // 创建电视分页页面。
         public Fragment getItem(int position) {
             Class type = (Class) mAdapter.get(position);
-            return FolderFragment.newInstance(getKey(), type);
+            // 创建电视页面片段。
+            return TvFolderFragment.newInstance(getKey(), type);
         }
 
         @Override

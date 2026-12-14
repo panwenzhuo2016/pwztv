@@ -28,7 +28,7 @@ import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.ActivityCollectBinding;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.ui.base.BaseActivity;
-import com.fongmi.android.tv.ui.fragment.CollectFragment;
+import com.fongmi.android.tv.ui.fragment.TvCollectFragment;
 import com.fongmi.android.tv.ui.presenter.CollectPresenter;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.gson.reflect.TypeToken;
@@ -50,8 +50,9 @@ public class CollectActivity extends BaseActivity {
         activity.startActivity(intent);
     }
 
-    private CollectFragment getFragment() {
-        return (CollectFragment) mBinding.pager.getAdapter().instantiateItem(mBinding.pager, 0);
+    // 获取当前电视页面。
+    private TvCollectFragment getFragment() {
+        return (TvCollectFragment) mBinding.pager.getAdapter().instantiateItem(mBinding.pager, 0);
     }
 
     private String getKeyword() {
@@ -108,6 +109,7 @@ public class CollectActivity extends BaseActivity {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
         mViewModel.search.observe(this, result -> {
             if (result.getList().isEmpty()) return;
+            // 获取当前电视页面。
             getFragment().addVideo(result.getList());
             mAdapter.add(Collect.create(result.getList()));
             mBinding.pager.getAdapter().notifyDataSetChanged();
@@ -167,8 +169,10 @@ public class CollectActivity extends BaseActivity {
 
         @NonNull
         @Override
+        // 创建电视分页页面。
         public Fragment getItem(int position) {
-            return CollectFragment.newInstance(getKeyword(), (Collect) mAdapter.get(position));
+            // 创建电视页面片段。
+            return TvCollectFragment.newInstance(getKeyword(), (Collect) mAdapter.get(position));
         }
 
         @Override

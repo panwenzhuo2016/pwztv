@@ -18,13 +18,15 @@ import com.fongmi.android.tv.impl.PassCallback;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-public class PassDialog extends BaseDialog {
+public class TvPassDialog extends BaseDialog {
 
     private TvDialogPassBinding binding;
     private PassCallback callback;
 
-    public static PassDialog create() {
-        return new PassDialog();
+    // 创建电视密码弹窗。
+    public static TvPassDialog create() {
+        // 创建电视密码弹窗。
+        return new TvPassDialog();
     }
 
     public void show(FragmentActivity activity) {

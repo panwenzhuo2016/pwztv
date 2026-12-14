@@ -11,6 +11,11 @@ import me.jessyan.autosize.AutoSizeCompat;
 
 public final class ScreenUi {
 
+    // 按设备类型配置页面恢复。
+    public static void installFragmentFactory(AppCompatActivity activity) {
+        activity.getSupportFragmentManager().setFragmentFactory(new TvFragmentFactory());
+    }
+
     // 按设备类型设置页面显示。
     public static void prepare(AppCompatActivity activity) {
         Util.hideSystemUI(activity);

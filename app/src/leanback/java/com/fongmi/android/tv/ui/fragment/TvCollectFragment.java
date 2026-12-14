@@ -34,7 +34,7 @@ import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CollectFragment extends BaseFragment implements TvCustomScroller.Callback, VodPresenter.OnClickListener {
+public class TvCollectFragment extends BaseFragment implements TvCustomScroller.Callback, VodPresenter.OnClickListener {
 
     private TvFragmentTypeBinding mBinding;
     private ArrayObjectAdapter mAdapter;
@@ -44,10 +44,13 @@ public class CollectFragment extends BaseFragment implements TvCustomScroller.Ca
     private Collect mCollect;
     private String mKeyword;
 
-    public static CollectFragment newInstance(String keyword, Collect collect) {
+    // 创建电视页面片段。
+    public static TvCollectFragment newInstance(String keyword, Collect collect) {
         Bundle args = new Bundle();
         args.putString("keyword", keyword);
-        CollectFragment fragment = new CollectFragment().setCollect(collect);
+        // 创建电视页面片段。
+        // 设置电视收藏参数。
+        TvCollectFragment fragment = new TvCollectFragment().setCollect(collect);
         fragment.setArguments(args);
         return fragment;
     }
@@ -56,7 +59,8 @@ public class CollectFragment extends BaseFragment implements TvCustomScroller.Ca
         return mKeyword = mKeyword == null ? getArguments().getString("keyword") : mKeyword;
     }
 
-    private CollectFragment setCollect(Collect collect) {
+    // 设置电视收藏参数。
+    private TvCollectFragment setCollect(Collect collect) {
         this.mCollect = collect;
         return this;
     }

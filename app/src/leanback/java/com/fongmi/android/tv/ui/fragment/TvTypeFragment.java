@@ -48,7 +48,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-public class TypeFragment extends BaseFragment implements TvCustomScroller.Callback, VodPresenter.OnClickListener, SwipeRefreshLayout.OnRefreshListener {
+public class TvTypeFragment extends BaseFragment implements TvCustomScroller.Callback, VodPresenter.OnClickListener, SwipeRefreshLayout.OnRefreshListener {
 
     private HashMap<String, String> mExtends;
     private TvFragmentTypeBinding mBinding;
@@ -60,14 +60,16 @@ public class TypeFragment extends BaseFragment implements TvCustomScroller.Callb
     private boolean headerVisible;
     private boolean filterVisible;
 
-    public static TypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder) {
+    // 创建电视页面片段。
+    public static TvTypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder) {
         Bundle args = new Bundle();
         args.putString("key", key);
         args.putString("typeId", typeId);
         args.putBoolean("folder", folder);
         args.putParcelable("style", style);
         args.putSerializable("extend", extend);
-        TypeFragment fragment = new TypeFragment();
+        // 创建电视页面片段。
+        TvTypeFragment fragment = new TvTypeFragment();
         fragment.setArguments(args);
         return fragment;
     }
@@ -103,8 +105,9 @@ public class TypeFragment extends BaseFragment implements TvCustomScroller.Callb
         return VodConfig.get().getSite(getKey());
     }
 
-    private FolderFragment getParent() {
-        return ((FolderFragment) getParentFragment());
+    // 获取电视上级文件夹。
+    private TvFolderFragment getParent() {
+        return ((TvFolderFragment) getParentFragment());
     }
 
     @Override
@@ -268,6 +271,8 @@ public class TypeFragment extends BaseFragment implements TvCustomScroller.Callb
         if (item.isAction()) {
             mViewModel.action(getKey(), item.getAction());
         } else if (item.isFolder()) {
+            // 打开电视文件夹。
+            // 获取电视上级文件夹。
             getParent().openFolder(item.getId(), mExtends);
             headerVisible = mBinding.recycler.isHeaderVisible();
         } else {

@@ -35,6 +35,7 @@ public abstract class BaseFragment extends Fragment {
 
     private void lazyLoad() {
         initMenu();
+        // 初始化页面视图。
         initView();
         initEvent();
     }
