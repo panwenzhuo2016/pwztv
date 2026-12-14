@@ -39,6 +39,7 @@ class BuildAllTest(unittest.TestCase):
         # 解析设备架构构建类型及Python选项。
         release_options = build.build_options(line.split(' %* ', 1)[1].split())
         self.assertFalse(release_options.debug)
+        selected_names = {build.APK_NAMES[(mode, abi)] for mode in debug_options.modes for abi in debug_options.abis}
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             root = Path(directory)
             sdk = root / 'sdk'
@@ -52,6 +53,8 @@ class BuildAllTest(unittest.TestCase):
                 tool.write_bytes(b'fixture tool')
             debug_sources = {}
             for (mode, abi), name in build.APK_NAMES.items():
+                if name not in selected_names:
+                    continue
                 for kind in ('Debug', 'Release'):
                     folder = root / 'app' / 'build' / 'outputs' / 'apk' / mode / abi / kind
                     folder.mkdir(parents=True)
@@ -66,7 +69,7 @@ class BuildAllTest(unittest.TestCase):
                         debug_sources[name] = folder / name
             output = root / 'Release'
             output.mkdir()
-            for name in build.APK_NAMES.values():
+            for name in selected_names:
                 (output / build.export_name(name, STAMP)).write_bytes(b'existing Release output')
             calls = []
 
@@ -95,22 +98,22 @@ class BuildAllTest(unittest.TestCase):
                 self.assertEqual(source.read_bytes(), (output / 'debug' / build.export_name(name, STAMP)).read_bytes())
                 self.assertEqual(b'existing Release output', (output / build.export_name(name, STAMP)).read_bytes())
             debug_snapshot = {name: (output / 'debug' / build.export_name(name, STAMP)).read_bytes()
-                              for name in build.APK_NAMES.values()}
+                              for name in selected_names}
             options.return_value = release_options
             # 按构建类型验签并导出到独立目录。
             build.main()
             signing.assert_called_once()
-            for name in build.APK_NAMES.values():
+            for name in selected_names:
                 with zipfile.ZipFile(output / build.export_name(name, STAMP)) as archive:
                     self.assertEqual(b'Release', archive.read('classes.dex'))
                     self.assertEqual(zipfile.ZIP_DEFLATED, archive.getinfo('assets/libmitv.so').compress_type)
                 self.assertEqual(debug_snapshot[name], (output / 'debug' / build.export_name(name, STAMP)).read_bytes())
             release_snapshot = {name: (output / build.export_name(name, STAMP)).read_bytes()
-                                for name in build.APK_NAMES.values()}
+                                for name in selected_names}
             options.return_value = debug_options
             # 按构建类型验签并导出到独立目录。
             build.main()
-            for name in build.APK_NAMES.values():
+            for name in selected_names:
                 self.assertEqual(release_snapshot[name], (output / build.export_name(name, STAMP)).read_bytes())
                 self.assertEqual(debug_snapshot[name], (output / 'debug' / build.export_name(name, STAMP)).read_bytes())
             self.assertTrue((root / '.gradle' / 'debug-build-cache').is_dir())
@@ -316,6 +319,32 @@ class BuildAllTest(unittest.TestCase):
         options = build.build_options(['--include-32bit'])
         # 按构建类型选择任务并显式设置Python依赖。
         self.assertIn('-PwithPython=false', build.gradle_command(options))
+
+    # 验证单包双架构构建任务与包名。
+    def test_universal_arm_build_selects_both_device_variants(self):
+        # 解析设备架构构建类型及Python选项。
+        options = build.build_options(['--abi', 'universal'])
+        self.assertEqual(('universal',), options.abis)
+        # 按构建类型选择任务并显式设置Python依赖。
+        command = build.gradle_command(options)
+        self.assertEqual({':app:assembleMobileUniversalRelease', ':app:assembleLeanbackUniversalRelease'},
+                         {part for part in command if part.startswith(':app:')})
+        self.assertEqual({'p-arm.apk', 'p-tv-arm.apk'},
+                         {build.APK_NAMES[(mode, 'universal')] for mode in options.modes})
+
+    # 反查安装包缺少任一架构时拒绝发布。
+    def test_universal_apk_requires_both_native_architectures(self):
+        with tempfile.TemporaryDirectory() as directory:
+            apk = Path(directory) / 'universal.apk'
+            with zipfile.ZipFile(apk, 'w') as archive:
+                archive.writestr('lib/arm64-v8a/libexample.so', b'64-bit')
+            with self.assertRaisesRegex(RuntimeError, 'armeabi-v7a'):
+                # 反查双架构安装包包含两种原生库。
+                build.verify_universal_architectures(apk)
+            with zipfile.ZipFile(apk, 'a') as archive:
+                archive.writestr('lib/armeabi-v7a/libexample.so', b'32-bit')
+            # 反查双架构安装包包含两种原生库。
+            build.verify_universal_architectures(apk)
 
     # 反查ZIP内容以拒绝运行时误带或漏带。
     def test_checks_written_apk_contents_against_selected_runtime(self):

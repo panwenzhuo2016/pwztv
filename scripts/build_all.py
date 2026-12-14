@@ -26,6 +26,8 @@ APK_NAMES = {
     ("leanback", "arm64_v8a"): "p-tv.apk",
     ("mobile", "armeabi_v7a"): "p32.apk",
     ("leanback", "armeabi_v7a"): "p-tv32.apk",
+    ("mobile", "universal"): "p-arm.apk",
+    ("leanback", "universal"): "p-tv-arm.apk",
 }
 PYTHON_NATIVE_PREFIXES = (
     "libpython", "libchaquopy", "libcrypto_python", "libssl_python", "libsqlite3_python",
@@ -44,13 +46,13 @@ def build_options(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     architecture = parser.add_mutually_exclusive_group()
     architecture.add_argument("--include-32bit", action="store_true", help="also build ARM 32-bit APKs")
-    architecture.add_argument("--abi", choices=("32", "64"), help="build only the selected ARM architecture")
+    architecture.add_argument("--abi", choices=("32", "64", "universal"), help="build the selected ARM architecture or both together")
     parser.add_argument("--mode", choices=MODES, help="build only the selected device type")
     parser.add_argument("--debug", action="store_true", help="build Debug APKs into Release/debug using Gradle signing")
     parser.add_argument("--with-python", action="store_true", help="include support for Python script sources")
     parser.add_argument("--no-pause", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args(argv)
-    options.abis = (("armeabi_v7a",) if options.abi == "32" else ("arm64_v8a", "armeabi_v7a")
+    options.abis = (("universal",) if options.abi == "universal" else ("armeabi_v7a",) if options.abi == "32" else ("arm64_v8a", "armeabi_v7a")
                     if options.include_32bit else ("arm64_v8a",))
     options.modes = (options.mode,) if options.mode else MODES
     options.build_type = "Debug" if options.debug else "Release"
@@ -77,6 +79,15 @@ def verify_python_contents(apk, enabled):
         raise RuntimeError(f"Python-enabled APK is missing runtime components: {apk.name}")
     if not enabled and (python_assets or python_native):
         raise RuntimeError(f"Default APK unexpectedly contains Python runtime components: {apk.name}")
+
+
+# 反查双架构安装包包含两种原生库。
+def verify_universal_architectures(apk):
+    with zipfile.ZipFile(apk) as archive:
+        names = archive.namelist()
+    for abi in ("arm64-v8a", "armeabi-v7a"):
+        if not any(name.startswith(f"lib/{abi}/") and name.endswith(".so") for name in names):
+            raise RuntimeError(f"Universal APK missing native libraries for {abi}: {apk.name}")
 
 
 # 执行外部工具并保留失败退出码。
@@ -195,6 +206,8 @@ def main():
         keystore, alias, env = signing_environment(keytool, env)
     print(f"Build mode: {options.build_type}; output: {output}", flush=True)
     print(f"Python source support: {'enabled' if options.with_python else 'disabled'}", flush=True)
+    if 'universal' in abis:
+        print('MITV/P2P/P3P native libraries are 32-bit only and cannot run in a 64-bit process.', flush=True)
     # 按构建类型选择任务并显式设置Python依赖。
     command = gradle_command(options)
     # 执行外部工具并保留失败退出码。
@@ -218,6 +231,9 @@ def main():
         for name, source in sorted(packages.items()):
             # 反查安装包中的Python组件与构建选项一致。
             verify_python_contents(source, options.with_python)
+            if 'universal' in abis:
+                # 反查双架构安装包包含两种原生库。
+                verify_universal_architectures(source)
             # 将原始安装包内容纳入缓存身份。
             fingerprint = cache.fingerprint(source)
             # 只复用内容一致且附属签名完整的产物。

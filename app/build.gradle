@@ -48,6 +48,10 @@ android {
             dimension "abi"
             ndk { abiFilters "armeabi-v7a" }
         }
+        universal {
+            dimension "abi"
+            ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
+        }
     }
 
     buildFeatures {
@@ -83,7 +87,8 @@ android {
         variant.outputs.configureEach { output ->
             // 按设备类型与架构生成简短安装包名。
             def deviceSuffix = variant.productFlavors[0].name == 'leanback' ? '-tv' : ''
-            def abiSuffix = variant.productFlavors[1].name == 'armeabi_v7a' ? '32' : ''
+            def abiSuffix = variant.productFlavors[1].name == 'armeabi_v7a' ? '32' :
+                    variant.productFlavors[1].name == 'universal' ? '-arm' : ''
             outputFileName = "p${deviceSuffix}${abiSuffix}.apk"
         }
     }
