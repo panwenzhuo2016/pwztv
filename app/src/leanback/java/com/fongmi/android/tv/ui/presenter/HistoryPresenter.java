@@ -35,8 +35,10 @@ public class HistoryPresenter extends Presenter {
     }
 
     private void setLayoutSize() {
+        // 计算电视端列表列数。
         int space = ResUtil.dp2px(48) + ResUtil.dp2px(16 * (Product.getColumn() - 1));
         int base = ResUtil.getScreenWidth() - space;
+        // 计算电视端列表列数。
         width = base / Product.getColumn();
         height = (int) (width / 0.75f);
     }

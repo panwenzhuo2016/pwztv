@@ -45,7 +45,9 @@ public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickLis
         mBinding.recycler.setHasFixedSize(true);
         mBinding.recycler.setItemAnimator(null);
         mBinding.recycler.setAdapter(mAdapter = new KeepAdapter(this));
+        // 计算电视端列表列数。
         mBinding.recycler.setLayoutManager(new GridLayoutManager(this, Product.getColumn()));
+        // 计算电视端列表列数。
         mBinding.recycler.addItemDecoration(new SpaceItemDecoration(Product.getColumn(), 16));
     }
 

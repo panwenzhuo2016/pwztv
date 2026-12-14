@@ -31,6 +31,7 @@ public class VodPresenter extends Presenter {
     public VodPresenter(OnClickListener listener, Style style) {
         this.listener = listener;
         this.style = style;
+        // 计算电视端视频卡片尺寸。
         this.size = Product.getSpec(style);
     }
 

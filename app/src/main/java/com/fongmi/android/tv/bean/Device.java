@@ -59,6 +59,7 @@ public class Device implements Diffable<Device>, Comparable<Device> {
         device.setUuid(Util.getAndroidId());
         device.setName(Util.getDeviceName());
         device.setIp(Server.get().getAddress());
+        // 按界面类型返回设备类型。
         device.setType(Product.getDeviceType());
         return device;
     }

@@ -200,6 +200,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     private boolean checkLastSize(List<Vod> items, Style style) {
         if (mLast == null || items.isEmpty()) return false;
+        // 计算电视端指定样式的列数。
         int size = Product.getColumn(style) - mLast.size();
         if (size == 0) return false;
         size = Math.min(size, items.size());
@@ -211,6 +212,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private void addGrid(List<Vod> items, Style style) {
         if (checkLastSize(items, style)) return;
         List<ListRow> rows = new ArrayList<>();
+        // 计算电视端指定样式的列数。
         for (List<Vod> part : Lists.partition(items, Product.getColumn(style))) {
             mLast = new ArrayObjectAdapter(new VodPresenter(this, style));
             mLast.setItems(part, new BaseDiffCallback<Vod>());

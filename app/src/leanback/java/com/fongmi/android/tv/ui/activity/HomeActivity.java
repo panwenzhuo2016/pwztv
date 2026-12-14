@@ -263,6 +263,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     private void addGrid(List<Vod> items, Style style) {
+        // 计算电视端指定样式的列数。
         for (List<Vod> part : Lists.partition(items, Product.getColumn(style))) {
             ArrayObjectAdapter adapter = new ArrayObjectAdapter(new VodPresenter(this, style));
             adapter.setItems(part, new BaseDiffCallback<Vod>());
