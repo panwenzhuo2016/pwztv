@@ -6,24 +6,26 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.Setting;
-import com.fongmi.android.tv.databinding.DialogBufferBinding;
+import com.fongmi.android.tv.databinding.TvDialogBufferBinding;
 import com.fongmi.android.tv.impl.BufferCallback;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class BufferDialog {
 
-    private final DialogBufferBinding binding;
+    private final TvDialogBufferBinding binding;
     private final BufferCallback callback;
     private final AlertDialog dialog;
 
     public static BufferDialog create(FragmentActivity activity) {
+        // 创建电视端弹窗。
         return new BufferDialog(activity);
     }
 
+    // 创建电视端弹窗。
     public BufferDialog(FragmentActivity activity) {
         this.callback = (BufferCallback) activity;
-        this.binding = DialogBufferBinding.inflate(LayoutInflater.from(activity));
+        this.binding = TvDialogBufferBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
     }
 

@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.bean.Vod;
-import com.fongmi.android.tv.databinding.AdapterQuickBinding;
+import com.fongmi.android.tv.databinding.TvAdapterQuickBinding;
 import com.fongmi.android.tv.utils.ResUtil;
 
 public class QuickPresenter extends Presenter {
@@ -33,8 +33,10 @@ public class QuickPresenter extends Presenter {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
-        ViewHolder holder = new ViewHolder(AdapterQuickBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        ViewHolder holder = new ViewHolder(TvAdapterQuickBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
         holder.binding.getRoot().getLayoutParams().width = width;
         return holder;
     }
@@ -55,9 +57,10 @@ public class QuickPresenter extends Presenter {
 
     public static class ViewHolder extends Presenter.ViewHolder {
 
-        private final AdapterQuickBinding binding;
+        private final TvAdapterQuickBinding binding;
 
-        public ViewHolder(@NonNull AdapterQuickBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterQuickBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

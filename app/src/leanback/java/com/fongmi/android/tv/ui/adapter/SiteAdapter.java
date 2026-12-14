@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
-import com.fongmi.android.tv.databinding.AdapterSiteBinding;
+import com.fongmi.android.tv.databinding.TvAdapterSiteBinding;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,8 +61,10 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterSiteBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterSiteBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -105,9 +107,10 @@ public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
 
     public class ViewHolder extends RecyclerView.ViewHolder {
 
-        private final AdapterSiteBinding binding;
+        private final TvAdapterSiteBinding binding;
 
-        ViewHolder(@NonNull AdapterSiteBinding binding) {
+        // 创建电视列表项视图。
+        ViewHolder(@NonNull TvAdapterSiteBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

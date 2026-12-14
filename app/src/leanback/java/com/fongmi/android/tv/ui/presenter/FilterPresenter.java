@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.bean.Value;
-import com.fongmi.android.tv.databinding.AdapterFilterBinding;
+import com.fongmi.android.tv.databinding.TvAdapterFilterBinding;
 
 public class FilterPresenter extends Presenter {
 
@@ -28,8 +28,10 @@ public class FilterPresenter extends Presenter {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
-        return new ViewHolder(AdapterFilterBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterFilterBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -47,9 +49,10 @@ public class FilterPresenter extends Presenter {
 
     public static class ViewHolder extends Presenter.ViewHolder {
 
-        private final AdapterFilterBinding binding;
+        private final TvAdapterFilterBinding binding;
 
-        public ViewHolder(@NonNull AdapterFilterBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterFilterBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

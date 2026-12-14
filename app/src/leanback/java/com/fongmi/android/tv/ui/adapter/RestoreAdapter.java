@@ -6,7 +6,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.fongmi.android.tv.databinding.AdapterRestoreBinding;
+import com.fongmi.android.tv.databinding.TvAdapterRestoreBinding;
 import com.github.catvod.utils.Path;
 
 import java.io.File;
@@ -55,8 +55,10 @@ public class RestoreAdapter extends RecyclerView.Adapter<RestoreAdapter.ViewHold
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(AdapterRestoreBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterRestoreBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -69,9 +71,10 @@ public class RestoreAdapter extends RecyclerView.Adapter<RestoreAdapter.ViewHold
 
     public class ViewHolder extends RecyclerView.ViewHolder {
 
-        private final AdapterRestoreBinding binding;
+        private final TvAdapterRestoreBinding binding;
 
-        public ViewHolder(@NonNull AdapterRestoreBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterRestoreBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

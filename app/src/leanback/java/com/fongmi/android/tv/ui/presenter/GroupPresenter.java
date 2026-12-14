@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.bean.Group;
-import com.fongmi.android.tv.databinding.AdapterGroupBinding;
+import com.fongmi.android.tv.databinding.TvAdapterGroupBinding;
 
 public class GroupPresenter extends Presenter {
 
@@ -23,8 +23,10 @@ public class GroupPresenter extends Presenter {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
-        return new ViewHolder(AdapterGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -41,9 +43,10 @@ public class GroupPresenter extends Presenter {
 
     public static class ViewHolder extends Presenter.ViewHolder {
 
-        private final AdapterGroupBinding binding;
+        private final TvAdapterGroupBinding binding;
 
-        public ViewHolder(@NonNull AdapterGroupBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterGroupBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

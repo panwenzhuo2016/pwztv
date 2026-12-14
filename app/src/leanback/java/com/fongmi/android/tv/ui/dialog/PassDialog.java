@@ -13,14 +13,14 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewbinding.ViewBinding;
 
-import com.fongmi.android.tv.databinding.DialogPassBinding;
+import com.fongmi.android.tv.databinding.TvDialogPassBinding;
 import com.fongmi.android.tv.impl.PassCallback;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 public class PassDialog extends BaseDialog {
 
-    private DialogPassBinding binding;
+    private TvDialogPassBinding binding;
     private PassCallback callback;
 
     public static PassDialog create() {
@@ -34,8 +34,9 @@ public class PassDialog extends BaseDialog {
     }
 
     @Override
+    // 创建页面布局绑定。
     protected ViewBinding getBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
-        return binding = DialogPassBinding.inflate(inflater, container, false);
+        return binding = TvDialogPassBinding.inflate(inflater, container, false);
     }
 
     @Override

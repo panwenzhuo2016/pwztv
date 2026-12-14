@@ -6,7 +6,7 @@ import android.view.View;
 
 import androidx.appcompat.app.AlertDialog;
 
-import com.fongmi.android.tv.databinding.DialogUpdateBinding;
+import com.fongmi.android.tv.databinding.TvDialogUpdateBinding;
 import com.fongmi.android.tv.utils.Download;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.Github;
@@ -23,7 +23,7 @@ import java.util.Locale;
 
 public class Updater implements Download.Callback {
 
-    private DialogUpdateBinding binding;
+    private TvDialogUpdateBinding binding;
     private final Download download;
     private AlertDialog dialog;
 
@@ -68,14 +68,16 @@ public class Updater implements Download.Callback {
             String name = object.optString("name");
             String desc = object.optString("desc");
             int code = object.optInt("code");
+            // 显示电视更新弹窗。
             if (code > BuildConfig.VERSION_CODE) App.post(() -> show(activity, name, desc));
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
+    // 显示电视更新弹窗。
     private void show(Activity activity, String version, String desc) {
-        binding = DialogUpdateBinding.inflate(LayoutInflater.from(activity));
+        binding = TvDialogUpdateBinding.inflate(LayoutInflater.from(activity));
         binding.version.setText(ResUtil.getString(R.string.update_version, version));
         binding.confirm.setOnClickListener(this::confirm);
         binding.cancel.setOnClickListener(this::cancel);

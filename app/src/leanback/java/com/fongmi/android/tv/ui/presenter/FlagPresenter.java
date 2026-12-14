@@ -8,7 +8,7 @@ import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Flag;
-import com.fongmi.android.tv.databinding.AdapterFlagBinding;
+import com.fongmi.android.tv.databinding.TvAdapterFlagBinding;
 
 public class FlagPresenter extends Presenter {
 
@@ -30,8 +30,10 @@ public class FlagPresenter extends Presenter {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
-        return new ViewHolder(AdapterFlagBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterFlagBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -50,9 +52,10 @@ public class FlagPresenter extends Presenter {
 
     public static class ViewHolder extends Presenter.ViewHolder {
 
-        private final AdapterFlagBinding binding;
+        private final TvAdapterFlagBinding binding;
 
-        public ViewHolder(@NonNull AdapterFlagBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterFlagBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

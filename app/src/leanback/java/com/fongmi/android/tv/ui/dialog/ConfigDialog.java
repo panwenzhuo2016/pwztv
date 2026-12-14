@@ -17,7 +17,7 @@ import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.databinding.DialogConfigBinding;
+import com.fongmi.android.tv.databinding.TvDialogConfigBinding;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.ConfigCallback;
 import com.fongmi.android.tv.server.Server;
@@ -34,7 +34,7 @@ import org.greenrobot.eventbus.ThreadMode;
 public class ConfigDialog implements DialogInterface.OnDismissListener {
 
     private ActivityResultLauncher<Intent> launcher;
-    private final DialogConfigBinding binding;
+    private final TvDialogConfigBinding binding;
     private final ConfigCallback callback;
     private final AlertDialog dialog;
     private boolean append;
@@ -43,6 +43,7 @@ public class ConfigDialog implements DialogInterface.OnDismissListener {
     private int type;
 
     public static ConfigDialog create(FragmentActivity activity) {
+        // 创建电视端弹窗。
         return new ConfigDialog(activity);
     }
 
@@ -61,9 +62,10 @@ public class ConfigDialog implements DialogInterface.OnDismissListener {
         return this;
     }
 
+    // 创建电视端弹窗。
     public ConfigDialog(FragmentActivity activity) {
         this.callback = (ConfigCallback) activity;
-        this.binding = DialogConfigBinding.inflate(LayoutInflater.from(activity));
+        this.binding = TvDialogConfigBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
         this.append = true;
     }

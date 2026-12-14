@@ -29,6 +29,7 @@ public abstract class BaseDialog extends BottomSheetDialogFragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        // 创建页面布局绑定。
         return getBinding(inflater, container).getRoot();
     }
 

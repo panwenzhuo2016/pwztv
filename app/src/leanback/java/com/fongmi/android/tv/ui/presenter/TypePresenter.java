@@ -9,7 +9,7 @@ import androidx.leanback.widget.Presenter;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Cache;
 import com.fongmi.android.tv.bean.Class;
-import com.fongmi.android.tv.databinding.AdapterTypeBinding;
+import com.fongmi.android.tv.databinding.TvAdapterTypeBinding;
 import com.fongmi.android.tv.utils.ResUtil;
 
 public class TypePresenter extends Presenter {
@@ -29,8 +29,10 @@ public class TypePresenter extends Presenter {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
-        return new ViewHolder(AdapterTypeBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterTypeBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -54,9 +56,10 @@ public class TypePresenter extends Presenter {
 
     public static class ViewHolder extends Presenter.ViewHolder {
 
-        private final AdapterTypeBinding binding;
+        private final TvAdapterTypeBinding binding;
 
-        public ViewHolder(@NonNull AdapterTypeBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterTypeBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

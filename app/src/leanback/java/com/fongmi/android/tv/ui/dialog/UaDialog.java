@@ -12,7 +12,7 @@ import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Setting;
-import com.fongmi.android.tv.databinding.DialogUaBinding;
+import com.fongmi.android.tv.databinding.TvDialogUaBinding;
 import com.fongmi.android.tv.event.ServerEvent;
 import com.fongmi.android.tv.impl.UaCallback;
 import com.fongmi.android.tv.server.Server;
@@ -28,18 +28,20 @@ import org.greenrobot.eventbus.ThreadMode;
 
 public class UaDialog implements DialogInterface.OnDismissListener {
 
-    private final DialogUaBinding binding;
+    private final TvDialogUaBinding binding;
     private final UaCallback callback;
     private final AlertDialog dialog;
     private boolean append;
 
     public static UaDialog create(FragmentActivity activity) {
+        // 创建电视端弹窗。
         return new UaDialog(activity);
     }
 
+    // 创建电视端弹窗。
     public UaDialog(FragmentActivity activity) {
         this.callback = (UaCallback) activity;
-        this.binding = DialogUaBinding.inflate(LayoutInflater.from(activity));
+        this.binding = TvDialogUaBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
         this.append = true;
     }

@@ -6,24 +6,26 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.Setting;
-import com.fongmi.android.tv.databinding.DialogSpeedBinding;
+import com.fongmi.android.tv.databinding.TvDialogSpeedBinding;
 import com.fongmi.android.tv.impl.SpeedCallback;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class SpeedDialog {
 
-    private final DialogSpeedBinding binding;
+    private final TvDialogSpeedBinding binding;
     private final SpeedCallback callback;
     private final AlertDialog dialog;
 
     public static SpeedDialog create(FragmentActivity activity) {
+        // 创建电视端弹窗。
         return new SpeedDialog(activity);
     }
 
+    // 创建电视端弹窗。
     public SpeedDialog(FragmentActivity activity) {
         this.callback = (SpeedCallback) activity;
-        this.binding = DialogSpeedBinding.inflate(LayoutInflater.from(activity));
+        this.binding = TvDialogSpeedBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
     }
 

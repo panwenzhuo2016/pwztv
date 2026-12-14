@@ -6,7 +6,7 @@ import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
-import com.fongmi.android.tv.databinding.DialogRestoreBinding;
+import com.fongmi.android.tv.databinding.TvDialogRestoreBinding;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.ui.adapter.RestoreAdapter;
@@ -18,17 +18,19 @@ import java.io.File;
 
 public class RestoreDialog implements RestoreAdapter.OnClickListener {
 
-    private final DialogRestoreBinding binding;
+    private final TvDialogRestoreBinding binding;
     private final RestoreAdapter adapter;
     private final AlertDialog dialog;
     private Callback callback;
 
     public static RestoreDialog create(Activity activity) {
+        // 创建电视端弹窗。
         return new RestoreDialog(activity);
     }
 
+    // 创建电视端弹窗。
     public RestoreDialog(Activity activity) {
-        this.binding = DialogRestoreBinding.inflate(LayoutInflater.from(activity));
+        this.binding = TvDialogRestoreBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
         this.adapter = new RestoreAdapter(this);
     }

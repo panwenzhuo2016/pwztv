@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.databinding.AdapterFileBinding;
+import com.fongmi.android.tv.databinding.TvAdapterFileBinding;
 
 import java.io.File;
 
@@ -26,8 +26,10 @@ public class FilePresenter extends Presenter {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
-        return new ViewHolder(AdapterFileBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterFileBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -45,9 +47,10 @@ public class FilePresenter extends Presenter {
 
     public static class ViewHolder extends Presenter.ViewHolder {
 
-        private final AdapterFileBinding binding;
+        private final TvAdapterFileBinding binding;
 
-        public ViewHolder(@NonNull AdapterFileBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterFileBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

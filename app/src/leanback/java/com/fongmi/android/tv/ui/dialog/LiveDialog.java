@@ -8,7 +8,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.bean.Live;
-import com.fongmi.android.tv.databinding.DialogLiveBinding;
+import com.fongmi.android.tv.databinding.TvDialogLiveBinding;
 import com.fongmi.android.tv.impl.LiveCallback;
 import com.fongmi.android.tv.ui.adapter.LiveAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
@@ -17,19 +17,21 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class LiveDialog implements LiveAdapter.OnClickListener {
 
-    private final DialogLiveBinding binding;
+    private final TvDialogLiveBinding binding;
     private final LiveCallback callback;
     private final LiveAdapter adapter;
     private final AlertDialog dialog;
 
     public static LiveDialog create(Activity activity) {
+        // 创建电视端弹窗。
         return new LiveDialog(activity);
     }
 
+    // 创建电视端弹窗。
     private LiveDialog(Activity activity) {
         this.adapter = new LiveAdapter(this);
         this.callback = (LiveCallback) activity;
-        this.binding = DialogLiveBinding.inflate(LayoutInflater.from(activity));
+        this.binding = TvDialogLiveBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
     }
 

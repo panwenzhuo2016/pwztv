@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.bean.EpgData;
-import com.fongmi.android.tv.databinding.AdapterEpgDataBinding;
+import com.fongmi.android.tv.databinding.TvAdapterEpgDataBinding;
 
 public class EpgDataPresenter extends Presenter {
 
@@ -26,8 +26,10 @@ public class EpgDataPresenter extends Presenter {
 
     @NonNull
     @Override
+    // 创建电视列表项视图。
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
-        return new ViewHolder(AdapterEpgDataBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+        // 创建电视列表项视图。
+        return new ViewHolder(TvAdapterEpgDataBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }
 
     @Override
@@ -49,9 +51,10 @@ public class EpgDataPresenter extends Presenter {
 
     public static class ViewHolder extends Presenter.ViewHolder {
 
-        private final AdapterEpgDataBinding binding;
+        private final TvAdapterEpgDataBinding binding;
 
-        public ViewHolder(@NonNull AdapterEpgDataBinding binding) {
+        // 创建电视列表项视图。
+        public ViewHolder(@NonNull TvAdapterEpgDataBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

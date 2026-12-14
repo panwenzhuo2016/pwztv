@@ -35,7 +35,7 @@
             android:paddingBottom="24dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             tools:itemCount="10"
-            tools:listitem="@layout/adapter_search_record" />
+            tools:listitem="@layout/tv_adapter_search_record" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
