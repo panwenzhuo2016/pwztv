@@ -18,6 +18,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.bean.History;
 import com.fongmi.android.tv.model.HomeFeed;
+import com.fongmi.android.tv.model.ContentFilter;
 import com.fongmi.android.tv.ui.adapter.HomeShelfAdapter;
 import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.R;
@@ -58,6 +59,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private HomeShelfAdapter shelves;
     private HomeFeed feed;
     private int historyGeneration;
+    private int filteredPages;
     // 为首页推荐卡复用影片点击操作。
     private final HomeHeroAdapter mHero = new HomeHeroAdapter(this);
 
@@ -182,6 +184,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     private void getVideo() {
         mScroller.reset();
+        filteredPages = 0;
         if (isHome()) {
             // 刷新影片内容及首页推荐卡。
             setAdapter(getParent().getResult());
@@ -202,9 +205,18 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         List<Vod> videos = result.getList();
         boolean first = mScroller.first();
         int size = videos.size();
-        mBinding.progressLayout.showContent(first, size);
-        mBinding.swipeLayout.setRefreshing(false);
+        // 根据来源结果和过滤状态更新分页。
         mScroller.endLoading(result);
+        // 仅在来源明确有下一页时有限跳过过滤空页。
+        if (!isHome() && ContentFilter.skipPage(result, !mScroller.isDisable(), filteredPages)) {
+            filteredPages++;
+            mScroller.setLoading(true);
+            getVideo(getTypeId(), String.valueOf(mScroller.addPage()));
+            return;
+        }
+        filteredPages = 0;
+        mBinding.progressLayout.showContent(first || !isHome() && mAdapter.getItemCount() == 0, size);
+        mBinding.swipeLayout.setRefreshing(false);
         // 将首页内容组织成可独立滚动的片单。
         if (isHome()) showHome(result);
         else if (size > 0) addVideo(result);

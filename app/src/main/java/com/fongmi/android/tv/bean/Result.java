@@ -35,6 +35,8 @@ import java.util.Map;
 @Root(name = "rss", strict = false)
 public class Result implements Parcelable {
 
+    private transient boolean filteredOnly;
+
     @Path("class")
     @ElementList(entry = "ty", required = false, inline = true)
     @SerializedName("class")
@@ -181,6 +183,16 @@ public class Result implements Parcelable {
 
     public void setList(List<Vod> list) {
         this.list = list;
+    }
+
+    // 标记原页有数据但均被内容规则隐藏。
+    public void setFilteredOnly(boolean filteredOnly) {
+        this.filteredOnly = filteredOnly;
+    }
+
+    // 判断当前空页是否由内容过滤产生。
+    public boolean isFilteredOnly() {
+        return filteredOnly;
     }
 
     public LinkedHashMap<String, List<Filter>> getFilters() {

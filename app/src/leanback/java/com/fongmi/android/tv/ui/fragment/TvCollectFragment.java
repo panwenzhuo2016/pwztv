@@ -93,6 +93,7 @@ public class TvCollectFragment extends BaseFragment implements TvCustomScroller.
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
         mViewModel.result.observe(this, result -> {
+            // 根据来源结果和过滤状态更新分页。
             mScroller.endLoading(result);
             addVideo(result.getList());
         });

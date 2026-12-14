@@ -29,6 +29,7 @@ import com.fongmi.android.tv.bean.Value;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.TvFragmentTypeBinding;
 import com.fongmi.android.tv.model.SiteViewModel;
+import com.fongmi.android.tv.model.ContentFilter;
 import com.fongmi.android.tv.ui.activity.CollectActivity;
 import com.fongmi.android.tv.ui.activity.TvVideoActivity;
 import com.fongmi.android.tv.ui.adapter.BaseDiffCallback;
@@ -59,6 +60,7 @@ public class TvTypeFragment extends BaseFragment implements TvCustomScroller.Cal
     private List<Filter> mFilters;
     private boolean headerVisible;
     private boolean filterVisible;
+    private int filteredPages;
 
     // 创建电视页面片段。
     public static TvTypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder) {
@@ -150,6 +152,7 @@ public class TvTypeFragment extends BaseFragment implements TvCustomScroller.Cal
 
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
+        // 更新分类列表并有限跳过过滤空页。
         mViewModel.result.observe(getViewLifecycleOwner(), this::setAdapter);
         mViewModel.action.observe(getViewLifecycleOwner(), result -> Notify.show(result.getMsg()));
     }
@@ -172,6 +175,7 @@ public class TvTypeFragment extends BaseFragment implements TvCustomScroller.Cal
 
     private void getVideo() {
         mLast = null;
+        filteredPages = 0;
         checkFilter();
         mScroller.reset();
         getVideo(getTypeId(), "1");
@@ -181,13 +185,23 @@ public class TvTypeFragment extends BaseFragment implements TvCustomScroller.Cal
         mViewModel.categoryContent(getKey(), typeId, page, true, mExtends);
     }
 
+    // 更新分类列表并有限跳过过滤空页。
     private void setAdapter(Result result) {
         boolean first = mScroller.first();
         boolean flag = mExtends.isEmpty();
         int size = result.getList().size();
+        // 根据来源结果和过滤状态更新分页。
+        mScroller.endLoading(result);
+        // 仅在来源明确有下一页时有限跳过过滤空页。
+        if (ContentFilter.skipPage(result, !mScroller.isDisable(), filteredPages)) {
+            filteredPages++;
+            mScroller.setLoading(true);
+            getVideo(getTypeId(), String.valueOf(mScroller.addPage()));
+            return;
+        }
+        filteredPages = 0;
         mBinding.progressLayout.showContent(first & flag, size);
         mBinding.swipeLayout.setRefreshing(false);
-        mScroller.endLoading(result);
         if (size > 0) addVideo(result);
     }
 

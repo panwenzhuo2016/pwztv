@@ -57,8 +57,10 @@ public class CustomScroller extends RecyclerView.OnScrollListener {
         this.enable = page < pageCount || pageCount == 0;
     }
 
+    // 根据来源结果和过滤状态更新分页。
     public void endLoading(Result result) {
-        if (result.getList().isEmpty()) page--;
+        // 判断当前空页是否由内容过滤产生。
+        if (result.getList().isEmpty() && !result.isFilteredOnly()) page--;
         setEnable(result.getPageCount());
         setLoading(false);
     }

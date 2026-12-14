@@ -167,7 +167,8 @@ public class SiteViewModel extends ViewModel {
                 Notify.show(ResUtil.getString(R.string.home_source_switched, loaded.source().getName()));
             }
             loaded.value().setKey(loaded.source().getKey());
-            result.setValue(loaded.value());
+            // 过滤分类及影片并保留原分页信息。
+            result.setValue(ContentFilter.apply(loaded.value()));
         });
     }
 
@@ -232,7 +233,8 @@ public class SiteViewModel extends ViewModel {
             Spider spider = site.recent().spider();
             String categoryContent = spider.categoryContent(tid, page, filter, extend);
             SpiderDebug.log("category", categoryContent);
-            return Result.fromJson(categoryContent);
+            // 过滤分类及影片并保留原分页信息。
+            return ContentFilter.apply(Result.fromJson(categoryContent));
         } else {
             ArrayMap<String, String> params = new ArrayMap<>();
             if (site.getType() == 1 && !extend.isEmpty()) params.put("f", App.gson().toJson(extend));
@@ -243,7 +245,8 @@ public class SiteViewModel extends ViewModel {
             // 复用采集请求并保持非首页请求行为。
             String categoryContent = call(site, params);
             SpiderDebug.log("category", categoryContent);
-            return Result.fromType(site.getType(), categoryContent);
+            // 过滤分类及影片并保留原分页信息。
+            return ContentFilter.apply(Result.fromType(site.getType(), categoryContent));
         }
     }
 
@@ -408,7 +411,10 @@ public class SiteViewModel extends ViewModel {
 
     public void searchContent(Site site, String keyword, boolean quick, String page) {
         // 捕获本次任务避免新请求替换等待中的结果。
-        execute(result, SearchTask.create(this, site, keyword, quick, page));
+        execute(result, () -> {
+            // 过滤分类及影片并保留原分页信息。
+            return ContentFilter.apply(SearchTask.create(this, site, keyword, quick, page).call());
+        });
     }
 
     public void action(String key, String action) {

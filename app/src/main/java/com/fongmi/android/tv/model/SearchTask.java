@@ -49,7 +49,8 @@ public class SearchTask implements Callable<Result> {
                 // 判断返回内容是否匹配当前搜索词。
                 Boolean matched = result.getList().isEmpty() ? null : matchesKeyword(keyword, result);
                 // 仅在当前搜索轮次发布异步返回结果。
-                model.publishSearch(generation, result, site, matched);
+                // 过滤分类及影片并保留原分页信息。
+                model.publishSearch(generation, ContentFilter.apply(result), site, matched);
             } catch (Exception | LinkageError error) {
                 failed = !(error instanceof InterruptedException || error instanceof CancellationException
                         || error instanceof InterruptedIOException && !(error instanceof SocketTimeoutException))
