@@ -28,16 +28,11 @@ class BuildAllTest(unittest.TestCase):
 
     # 反查两种构建目录缓存签名和产物互不影响。
     def test_debug_and_release_outputs_remain_separate_in_both_directions(self):
-        wrapper = (build.ROOT / 'build_all_debug.bat').read_bytes()
-        self.assertFalse(wrapper.startswith(b'\xef\xbb\xbf'))
-        line = next(line for line in wrapper.decode('ascii').splitlines() if line.startswith('py -3.10 "%~dp0'))
         # 解析设备架构构建类型及Python选项。
-        debug_options = build.build_options(line.split(' %* ', 1)[1].split())
+        debug_options = build.build_options(['--include-32bit', '--debug'])
         self.assertTrue(debug_options.debug)
-        release_wrapper = (build.ROOT / 'build_all.bat').read_text(encoding='ascii')
-        line = next(line for line in release_wrapper.splitlines() if line.startswith('py -3.10 "%~dp0'))
         # 解析设备架构构建类型及Python选项。
-        release_options = build.build_options(line.split(' %* ', 1)[1].split())
+        release_options = build.build_options(['--include-32bit'])
         self.assertFalse(release_options.debug)
         selected_names = {build.APK_NAMES[(mode, abi)] for mode in debug_options.modes for abi in debug_options.abis}
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:

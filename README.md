@@ -4,7 +4,7 @@
 
 需要 JDK 17 或更新版本、Python 3.10、Android SDK Platform 36.1 和 Build-Tools 35.0.0。电脑上的 Python 用于执行打包脚本，与 APK 是否携带 Python 运行时无关。通过 `ANDROID_HOME` 环境变量或 `local.properties` 中的 `sdk.dir` 指定 SDK；也支持项目根目录的 `.android-sdk`。首次构建需联网下载 Gradle 和依赖，启用 Python 片源支持时另需下载 Python 包。
 
-双击根目录 `build_all.bat` 可构建四种独立 Release 安装包，输出到 `Release`；`build_all_debug.bat` 构建四种独立 Debug 安装包，输出到 `Release/debug`。无人值守可追加 `--no-pause`，查看帮助可追加 `--help`。
+无人值守可追加 `--no-pause`，查看帮助可追加 `--help`；构建 Debug 包可追加 `--debug`，输出到 `Release/debug`。
 
 双击 `build_unified.bat` 可构建手机、电视共用的 ARM 32/64 位安装包。应用默认自动识别界面，也可在设置的「界面模式」中手动选择；切换后应用会重新打开。统一包在 64 位进程中无法加载仅提供 32 位版本的 MITV/P2P/P3P 原生库。
 
@@ -22,7 +22,7 @@ Release 和 Debug 的 APK 名称相同，但输出目录和缓存独立。统一
 
 Release 复用 `.signing` 中的固定密钥，首次运行时创建；请备份整个目录，避免后续更新时变更签名。Debug 不使用 `.signing`，由 Gradle 使用当前构建环境的调试密钥；默认位置通常是用户目录下的 `.android/debug.keystore`，缺失时自动创建。恢复 Debug 构建方式不代表恢复原证书；旧包如果在其他电脑或 GitHub 上构建，仍需当时的调试密钥才能保证签名一致。Release 和 Debug 的签名通常不同，不能直接互相覆盖安装，需先核对证书。
 
-构建失败会返回非零退出码；输出目录中可能保留上次成功的产物，以本次终端的 `SUCCESS` 和列出的文件为准。两个总入口分别更新对应目录中的全部四种安装包；统一入口仅更新统一安装包，其他已有安装包保留。
+构建失败会返回非零退出码；输出目录中可能保留上次成功的产物，以本次终端的 `SUCCESS` 和列出的文件为准。统一入口仅更新统一安装包，其他已有安装包保留。
 
 ### 来源聚合与自动换源
 

@@ -200,7 +200,7 @@ def main():
     abis = options.abis
     expected = {APK_NAMES[(mode, abi)] for mode in options.modes for abi in abis}
     if os.name != "nt":
-        raise RuntimeError("Run build_all.bat, build_all_debug.bat or build_unified.bat on Windows.")
+        raise RuntimeError("Run build_unified.bat on Windows.")
     env = dict(os.environ)
     env["PWZTV_BUILD_PYTHON"] = sys.executable
     java_home = env.get("JAVA_HOME", "").strip('"')
