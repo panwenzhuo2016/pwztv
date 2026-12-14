@@ -130,9 +130,9 @@ public final class SourceRating {
         if (SourceProbeStore.pending(key)) return name + " [" + ResUtil.getString(R.string.source_probe_running) + "]";
         // 读取检测状态。
         int status = SourceProbeStore.status(key);
-        if (status == 0) return label(name, score);
+        // 将分数格式化为统一的来源标签。
+        if (status == 0 || status == SourceProbeStore.AVAILABLE) return label(name, score);
         int resource = switch (status) {
-            case SourceProbeStore.AVAILABLE -> R.string.source_probe_available;
             case SourceProbeStore.NO_SEARCH -> R.string.source_probe_no_search;
             case SourceProbeStore.EMPTY -> R.string.source_probe_empty;
             case SourceProbeStore.TIMEOUT -> R.string.source_probe_timeout;

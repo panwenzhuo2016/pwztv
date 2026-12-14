@@ -230,7 +230,6 @@
     <string name="source_probe_running">Checking</string>
     <string name="source_probe_progress">Checking: %1$d remaining</string>
     <string name="source_probe_retest">Check all sources</string>
-    <string name="source_probe_available">Checked</string>
     <string name="source_probe_no_search">Search unsupported</string>
     <string name="source_probe_empty">No result</string>
     <string name="source_probe_failed">Failed</string>

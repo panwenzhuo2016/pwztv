@@ -224,7 +224,6 @@
     <string name="source_probe_running">检测中</string>
     <string name="source_probe_progress">检测中，剩余 %1$d 个</string>
     <string name="source_probe_retest">重新检测全部源</string>
-    <string name="source_probe_available">已检测</string>
     <string name="source_probe_no_search">不支持搜索</string>
     <string name="source_probe_empty">无结果</string>
     <string name="source_probe_failed">检测失败</string>
