@@ -121,9 +121,10 @@ public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickLis
         return true;
     }
 
+    // 加载收藏页面操作菜单。
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_keep, menu);
+        getMenuInflater().inflate(R.menu.menu_library, menu);
         return true;
     }
 

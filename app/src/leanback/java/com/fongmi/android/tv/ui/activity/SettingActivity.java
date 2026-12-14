@@ -286,6 +286,7 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
     private void onVodHistory(View view) {
         // 创建电视端弹窗。
         // 设置电视端配置类型。
+        // 展示电视配置历史列表弹窗。
         TvHistoryDialog.create(this).type(type = 0).show();
     }
 
@@ -293,6 +294,7 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
     private void onLiveHistory(View view) {
         // 创建电视端弹窗。
         // 设置电视端配置类型。
+        // 展示电视配置历史列表弹窗。
         TvHistoryDialog.create(this).type(type = 1).show();
     }
 
@@ -321,6 +323,7 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
     private boolean onWallHistory(View view) {
         // 创建电视端弹窗。
         // 设置电视端配置类型。
+        // 展示电视配置历史列表弹窗。
         TvHistoryDialog.create(this).type(type = 2).show();
         return true;
     }
@@ -338,6 +341,7 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
     }
 
     private void setDoh(View view) {
+        // 展示电视域名解析列表弹窗。
         DohDialog.create(this).index(getDohIndex()).show();
     }
 
@@ -374,6 +378,7 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
     // 打开电视备份恢复。
     private void onRestore(View view) {
         // 创建电视端弹窗。
+        // 展示电视备份恢复列表弹窗。
         PermissionUtil.requestFile(this, allGranted -> TvRestoreDialog.create(getActivity()).show(new Callback() {
             @Override
             public void success() {

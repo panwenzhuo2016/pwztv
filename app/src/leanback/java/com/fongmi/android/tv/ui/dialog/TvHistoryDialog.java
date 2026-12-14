@@ -2,21 +2,19 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Activity;
 import android.view.LayoutInflater;
-import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.databinding.TvDialogHistoryBinding;
+import com.fongmi.android.tv.databinding.TvDialogListBinding;
 import com.fongmi.android.tv.impl.ConfigCallback;
 import com.fongmi.android.tv.ui.adapter.ConfigAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class TvHistoryDialog implements ConfigAdapter.OnClickListener {
 
-    private final TvDialogHistoryBinding binding;
+    private final TvDialogListBinding binding;
     private final ConfigCallback callback;
     private final AlertDialog dialog;
     private ConfigAdapter adapter;
@@ -38,7 +36,7 @@ public class TvHistoryDialog implements ConfigAdapter.OnClickListener {
     // 创建电视端弹窗。
     public TvHistoryDialog(Activity activity) {
         this.callback = (ConfigCallback) activity;
-        this.binding = TvDialogHistoryBinding.inflate(LayoutInflater.from(activity));
+        this.binding = TvDialogListBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
     }
 
@@ -48,9 +46,11 @@ public class TvHistoryDialog implements ConfigAdapter.OnClickListener {
         return this;
     }
 
+    // 展示电视配置历史列表弹窗。
     public void show() {
         setRecyclerView();
-        setDialog();
+        // 展示非空电视列表并设置统一宽度。
+        TvListDialog.show(dialog, adapter.getItemCount());
     }
 
     private void setRecyclerView() {
@@ -59,15 +59,6 @@ public class TvHistoryDialog implements ConfigAdapter.OnClickListener {
         binding.recycler.setHasFixedSize(false);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 16));
         binding.recycler.setAdapter(adapter.readOnly(readOnly).addAll(type));
-    }
-
-    private void setDialog() {
-        if (adapter.getItemCount() == 0) return;
-        WindowManager.LayoutParams params = dialog.getWindow().getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth() * 0.4f);
-        dialog.getWindow().setAttributes(params);
-        dialog.getWindow().setDimAmount(0);
-        dialog.show();
     }
 
     @Override

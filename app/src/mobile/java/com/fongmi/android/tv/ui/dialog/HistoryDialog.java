@@ -8,7 +8,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
 import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.databinding.DialogHistoryBinding;
+import com.fongmi.android.tv.databinding.DialogListBinding;
 import com.fongmi.android.tv.impl.ConfigCallback;
 import com.fongmi.android.tv.ui.adapter.ConfigAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
@@ -18,7 +18,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class HistoryDialog implements ConfigAdapter.OnClickListener {
 
     private final ConfigCallback callback;
-    private DialogHistoryBinding binding;
+    private DialogListBinding binding;
     private ConfigAdapter adapter;
     private AlertDialog dialog;
     private boolean readOnly;
@@ -41,16 +41,19 @@ public class HistoryDialog implements ConfigAdapter.OnClickListener {
     public HistoryDialog(Activity activity) {
         this.callback = (ConfigCallback) activity;
         this.full = true;
+        // 初始化配置历史列表弹窗。
         init(activity);
     }
 
     public HistoryDialog(Fragment fragment) {
         this.callback = (ConfigCallback) fragment;
+        // 初始化配置历史列表弹窗。
         init(fragment.requireActivity());
     }
 
+    // 初始化配置历史列表弹窗。
     private void init(Activity activity) {
-        this.binding = DialogHistoryBinding.inflate(LayoutInflater.from(activity));
+        this.binding = DialogListBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
         this.adapter = new ConfigAdapter(this);
     }

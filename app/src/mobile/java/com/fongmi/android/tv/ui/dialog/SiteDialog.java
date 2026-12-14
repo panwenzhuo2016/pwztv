@@ -9,7 +9,7 @@ import androidx.fragment.app.Fragment;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Site;
-import com.fongmi.android.tv.databinding.DialogSiteBinding;
+import com.fongmi.android.tv.databinding.DialogListBinding;
 import com.fongmi.android.tv.impl.SiteCallback;
 import com.fongmi.android.tv.ui.adapter.SiteAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
@@ -17,7 +17,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class SiteDialog implements SiteAdapter.OnClickListener {
 
-    private DialogSiteBinding binding;
+    private DialogListBinding binding;
     private SiteCallback callback;
     private SiteAdapter adapter;
     private AlertDialog dialog;
@@ -32,16 +32,19 @@ public class SiteDialog implements SiteAdapter.OnClickListener {
 
     public SiteDialog(Activity activity) {
         if (activity instanceof SiteCallback) this.callback = (SiteCallback) activity;
+        // 初始化点播来源列表弹窗。
         init(activity);
     }
 
     public SiteDialog(Fragment fragment) {
         if (fragment instanceof SiteCallback) this.callback = (SiteCallback) fragment;
+        // 初始化点播来源列表弹窗。
         init(fragment.requireActivity());
     }
 
+    // 初始化点播来源列表弹窗。
     private void init(Activity activity) {
-        this.binding = DialogSiteBinding.inflate(LayoutInflater.from(activity));
+        this.binding = DialogListBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).setNeutralButton(R.string.source_probe_retest, null).create();
         this.adapter = new SiteAdapter(this);
     }

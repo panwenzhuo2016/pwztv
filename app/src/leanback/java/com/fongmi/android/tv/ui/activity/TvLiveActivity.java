@@ -439,6 +439,7 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         // 创建电视端弹窗。
         // 启用电视历史只读模式。
         // 设置电视端配置类型。
+        // 展示电视配置历史列表弹窗。
         TvHistoryDialog.create(this).readOnly().type(1).show();
         hideControl();
     }

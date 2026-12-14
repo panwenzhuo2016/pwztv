@@ -10,7 +10,7 @@ import androidx.fragment.app.Fragment;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Live;
-import com.fongmi.android.tv.databinding.DialogLiveBinding;
+import com.fongmi.android.tv.databinding.DialogListBinding;
 import com.fongmi.android.tv.impl.LiveCallback;
 import com.fongmi.android.tv.ui.adapter.LiveAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
@@ -20,7 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class LiveDialog implements LiveAdapter.OnClickListener {
 
     private final LiveCallback callback;
-    private DialogLiveBinding binding;
+    private DialogListBinding binding;
     private LiveAdapter adapter;
     private AlertDialog dialog;
     private boolean full;
@@ -36,16 +36,19 @@ public class LiveDialog implements LiveAdapter.OnClickListener {
     private LiveDialog(Activity activity) {
         this.callback = (LiveCallback) activity;
         this.full = true;
+        // 初始化直播来源列表弹窗。
         init(activity);
     }
 
     private LiveDialog(Fragment fragment) {
         this.callback = (LiveCallback) fragment;
+        // 初始化直播来源列表弹窗。
         init(fragment.requireActivity());
     }
 
+    // 初始化直播来源列表弹窗。
     private void init(Activity activity) {
-        this.binding = DialogLiveBinding.inflate(LayoutInflater.from(activity));
+        this.binding = DialogListBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).setNeutralButton(R.string.source_probe_retest, null).create();
         this.adapter = new LiveAdapter(this);
     }

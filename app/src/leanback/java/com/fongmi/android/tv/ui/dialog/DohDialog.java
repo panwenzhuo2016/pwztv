@@ -2,7 +2,6 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Activity;
 import android.view.LayoutInflater;
-import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -10,7 +9,6 @@ import com.fongmi.android.tv.databinding.DialogDohBinding;
 import com.fongmi.android.tv.impl.DohCallback;
 import com.fongmi.android.tv.ui.adapter.DohAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.bean.Doh;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -37,9 +35,11 @@ public class DohDialog implements DohAdapter.OnClickListener {
         this.adapter = new DohAdapter(this);
     }
 
+    // 展示电视域名解析列表弹窗。
     public void show() {
         setRecyclerView();
-        setDialog();
+        // 展示非空电视列表并设置统一宽度。
+        TvListDialog.show(dialog, adapter.getItemCount());
     }
 
     private void setRecyclerView() {
@@ -47,15 +47,6 @@ public class DohDialog implements DohAdapter.OnClickListener {
         binding.recycler.setHasFixedSize(true);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 16));
         binding.recycler.post(() -> binding.recycler.scrollToPosition(adapter.getSelect()));
-    }
-
-    private void setDialog() {
-        if (adapter.getItemCount() == 0) return;
-        WindowManager.LayoutParams params = dialog.getWindow().getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth() * 0.4f);
-        dialog.getWindow().setAttributes(params);
-        dialog.getWindow().setDimAmount(0);
-        dialog.show();
     }
 
     @Override

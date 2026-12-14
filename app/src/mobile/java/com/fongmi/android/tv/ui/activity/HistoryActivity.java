@@ -101,9 +101,10 @@ public class HistoryActivity extends BaseActivity implements HistoryAdapter.OnCl
         return true;
     }
 
+    // 加载历史页面操作菜单。
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_history, menu);
+        getMenuInflater().inflate(R.menu.menu_library, menu);
         return true;
     }
 

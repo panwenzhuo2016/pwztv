@@ -2,7 +2,6 @@ package com.fongmi.android.tv.ui.dialog;
 
 import android.app.Activity;
 import android.view.LayoutInflater;
-import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -13,7 +12,6 @@ import com.fongmi.android.tv.databinding.TvDialogLiveBinding;
 import com.fongmi.android.tv.impl.LiveCallback;
 import com.fongmi.android.tv.ui.adapter.LiveAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class TvLiveDialog implements LiveAdapter.OnClickListener {
@@ -45,6 +43,7 @@ public class TvLiveDialog implements LiveAdapter.OnClickListener {
 
     public void show() {
         setRecyclerView();
+        // 展示电视直播列表并绑定检测进度。
         setDialog();
     }
 
@@ -57,13 +56,10 @@ public class TvLiveDialog implements LiveAdapter.OnClickListener {
         binding.recycler.post(() -> binding.recycler.scrollToPosition(adapter.homeIndex()));
     }
 
+    // 展示电视直播列表并绑定检测进度。
     private void setDialog() {
-        if (adapter.getItemCount() == 0) return;
-        WindowManager.LayoutParams params = dialog.getWindow().getAttributes();
-        params.width = (int) (ResUtil.getScreenWidth() * 0.4f);
-        dialog.getWindow().setAttributes(params);
-        dialog.getWindow().setDimAmount(0);
-        dialog.show();
+        // 展示非空电视列表并设置统一宽度。
+        if (!TvListDialog.show(dialog, adapter.getItemCount())) return;
         // 配置全源重测并在检测进度变化时刷新列表。
         SourceProbeDialog.bind(dialog, binding.recycler, adapter::refresh);
     }
