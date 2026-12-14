@@ -3,20 +3,23 @@ package com.fongmi.android.tv.ui.custom;
 import android.annotation.SuppressLint;
 
 import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.databinding.ActivitySearchBinding;
+import com.fongmi.android.tv.databinding.TvActivitySearchBinding;
 import com.fongmi.android.tv.ui.adapter.KeyboardAdapter;
 
 public class CustomKeyboard implements KeyboardAdapter.OnClickListener {
 
-    private final ActivitySearchBinding binding;
+    private final TvActivitySearchBinding binding;
     private final Callback callback;
     private KeyboardAdapter adapter;
 
-    public static void init(Callback callback, ActivitySearchBinding binding) {
+    // 初始化电视搜索键盘。
+    public static void init(Callback callback, TvActivitySearchBinding binding) {
+        // 创建电视搜索键盘。
         new CustomKeyboard(callback, binding).initView();
     }
 
-    public CustomKeyboard(Callback callback, ActivitySearchBinding binding) {
+    // 创建电视搜索键盘。
+    public CustomKeyboard(Callback callback, TvActivitySearchBinding binding) {
         this.callback = callback;
         this.binding = binding;
     }

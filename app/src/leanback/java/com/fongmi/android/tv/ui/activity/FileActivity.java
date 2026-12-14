@@ -7,7 +7,7 @@ import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.ItemBridgeAdapter;
 import androidx.viewbinding.ViewBinding;
 
-import com.fongmi.android.tv.databinding.ActivityFileBinding;
+import com.fongmi.android.tv.databinding.TvActivityFileBinding;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.presenter.FilePresenter;
 import com.fongmi.android.tv.utils.PermissionUtil;
@@ -18,7 +18,7 @@ import java.io.File;
 
 public class FileActivity extends BaseActivity implements FilePresenter.OnClickListener {
 
-    private ActivityFileBinding mBinding;
+    private TvActivityFileBinding mBinding;
     private ArrayObjectAdapter mAdapter;
     private File dir;
 
@@ -26,9 +26,10 @@ public class FileActivity extends BaseActivity implements FilePresenter.OnClickL
         return Path.root().equals(dir);
     }
 
+    // 创建页面布局绑定。
     @Override
     protected ViewBinding getBinding() {
-        return mBinding = ActivityFileBinding.inflate(getLayoutInflater());
+        return mBinding = TvActivityFileBinding.inflate(getLayoutInflater());
     }
 
     @Override

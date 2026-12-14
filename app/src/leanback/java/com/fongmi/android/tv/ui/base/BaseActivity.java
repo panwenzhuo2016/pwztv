@@ -37,6 +37,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 创建页面布局绑定。
         setContentView(getBinding().getRoot());
         EventBus.getDefault().register(this);
         Util.hideSystemUI(this);

@@ -15,7 +15,7 @@ import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.bean.Word;
-import com.fongmi.android.tv.databinding.ActivitySearchBinding;
+import com.fongmi.android.tv.databinding.TvActivitySearchBinding;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.ui.adapter.RecordAdapter;
 import com.fongmi.android.tv.ui.adapter.WordAdapter;
@@ -39,7 +39,7 @@ import okhttp3.Response;
 
 public class SearchActivity extends BaseActivity implements WordAdapter.OnClickListener, RecordAdapter.OnClickListener, CustomKeyboard.Callback {
 
-    private ActivitySearchBinding mBinding;
+    private TvActivitySearchBinding mBinding;
     private RecordAdapter mRecordAdapter;
     private WordAdapter mWordAdapter;
 
@@ -47,13 +47,15 @@ public class SearchActivity extends BaseActivity implements WordAdapter.OnClickL
         activity.startActivity(new Intent(activity, SearchActivity.class));
     }
 
+    // 创建页面布局绑定。
     @Override
     protected ViewBinding getBinding() {
-        return mBinding = ActivitySearchBinding.inflate(getLayoutInflater());
+        return mBinding = TvActivitySearchBinding.inflate(getLayoutInflater());
     }
 
     @Override
     protected void initView() {
+        // 初始化电视搜索键盘。
         CustomKeyboard.init(this, mBinding);
         setRecyclerView();
         getHot();
