@@ -27,6 +27,7 @@ import com.fongmi.android.tv.impl.DohCallback;
 import com.fongmi.android.tv.impl.LiveCallback;
 import com.fongmi.android.tv.impl.SiteCallback;
 import com.fongmi.android.tv.ui.base.BaseActivity;
+import com.fongmi.android.tv.ui.dialog.ScreenModeDialog;
 import com.fongmi.android.tv.ui.dialog.TvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DohDialog;
 import com.fongmi.android.tv.ui.dialog.TvHistoryDialog;
@@ -77,12 +78,15 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
         return mBinding = ActivitySettingBinding.inflate(getLayoutInflater());
     }
 
+    // 初始化页面视图。
     @Override
     protected void initView() {
         mBinding.vod.requestFocus();
         mBinding.vodUrl.setText(VodConfig.getDesc());
         mBinding.liveUrl.setText(LiveConfig.getDesc());
         mBinding.wallUrl.setText(WallConfig.getDesc());
+        // 绑定统一包的界面模式设置。
+        ScreenModeDialog.bind(this, mBinding.screenMode, mBinding.screenModeText);
         mBinding.versionText.setText(BuildConfig.VERSION_NAME);
         setCacheText();
         setOtherText();
@@ -120,31 +124,23 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
         mBinding.restore.setOnClickListener(this::onRestore);
         // 检查电视端更新。
         mBinding.version.setOnClickListener(this::onVersion);
-        // 打开点播配置。
         // 编辑点播配置。
         mBinding.vod.setOnLongClickListener(this::onVodEdit);
-        // 打开点播配置。
         // 选择点播站点。
         mBinding.vodHome.setOnClickListener(this::onVodHome);
-        // 打开直播配置。
         // 编辑直播配置。
         mBinding.live.setOnLongClickListener(this::onLiveEdit);
-        // 打开直播配置。
         // 选择直播源。
         mBinding.liveHome.setOnClickListener(this::onLiveHome);
-        // 打开壁纸配置。
         // 编辑壁纸配置。
         mBinding.wall.setOnLongClickListener(this::onWallEdit);
         mBinding.incognito.setOnClickListener(this::setIncognito);
-        // 打开点播配置。
         // 查看点播配置历史。
         mBinding.vodHistory.setOnClickListener(this::onVodHistory);
-        // 打开直播配置。
         // 查看直播配置历史。
         mBinding.liveHistory.setOnClickListener(this::onLiveHistory);
         mBinding.wallDefault.setOnClickListener(this::setWallDefault);
         mBinding.wallRefresh.setOnClickListener(this::setWallRefresh);
-        // 打开壁纸配置。
         // 查看壁纸配置历史。
         mBinding.wallRefresh.setOnLongClickListener(this::onWallHistory);
     }

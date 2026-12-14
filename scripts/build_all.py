@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "Release"
 SIGNING = ROOT / ".signing"
 MODES = ("mobile", "leanback")
+AVAILABLE_MODES = MODES + ("unified",)
 APK_NAMES = {
     ("mobile", "arm64_v8a"): "p.apk",
     ("leanback", "arm64_v8a"): "p-tv.apk",
@@ -28,6 +29,7 @@ APK_NAMES = {
     ("leanback", "armeabi_v7a"): "p-tv32.apk",
     ("mobile", "universal"): "p-arm.apk",
     ("leanback", "universal"): "p-tv-arm.apk",
+    ("unified", "universal"): "p-unified-arm.apk",
 }
 PYTHON_NATIVE_PREFIXES = (
     "libpython", "libchaquopy", "libcrypto_python", "libssl_python", "libsqlite3_python",
@@ -47,11 +49,13 @@ def build_options(argv=None):
     architecture = parser.add_mutually_exclusive_group()
     architecture.add_argument("--include-32bit", action="store_true", help="also build ARM 32-bit APKs")
     architecture.add_argument("--abi", choices=("32", "64", "universal"), help="build the selected ARM architecture or both together")
-    parser.add_argument("--mode", choices=MODES, help="build only the selected device type")
+    parser.add_argument("--mode", choices=AVAILABLE_MODES, help="build only the selected device type")
     parser.add_argument("--debug", action="store_true", help="build Debug APKs into Release/debug using Gradle signing")
     parser.add_argument("--with-python", action="store_true", help="include support for Python script sources")
     parser.add_argument("--no-pause", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args(argv)
+    if options.mode == "unified" and options.abi != "universal":
+        parser.error("--mode unified requires --abi universal")
     options.abis = (("universal",) if options.abi == "universal" else ("armeabi_v7a",) if options.abi == "32" else ("arm64_v8a", "armeabi_v7a")
                     if options.include_32bit else ("arm64_v8a",))
     options.modes = (options.mode,) if options.mode else MODES
@@ -88,6 +92,16 @@ def verify_universal_architectures(apk):
     for abi in ("arm64-v8a", "armeabi-v7a"):
         if not any(name.startswith(f"lib/{abi}/") and name.endswith(".so") for name in names):
             raise RuntimeError(f"Universal APK missing native libraries for {abi}: {apk.name}")
+
+
+# 反查统一安装包具有手机和电视启动入口。
+def verify_unified_entry(apk, aapt, env):
+    result = subprocess.run([str(aapt), 'dump', 'badging', str(apk)], cwd=ROOT, env=env,
+                            check=True, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    lines = result.stdout.splitlines()
+    for prefix in ('launchable-activity:', 'leanback-launchable-activity:'):
+        if not any(line.startswith(prefix) for line in lines):
+            raise RuntimeError(f"Unified APK missing {prefix[:-1]}: {apk.name}")
 
 
 # 执行外部工具并保留失败退出码。
@@ -188,6 +202,7 @@ def main():
     if os.name != "nt":
         raise RuntimeError("Run build_all.bat, build_all_debug.bat, build_32.bat, build_64.bat, build_32_tv.bat or build_64_tv.bat on Windows.")
     env = dict(os.environ)
+    env["PWZTV_BUILD_PYTHON"] = sys.executable
     java_home = env.get("JAVA_HOME", "").strip('"')
     java = Path(java_home) / "bin" / "java.exe" if java_home else Path(shutil.which("java") or "")
     keytool = java.parent / "keytool.exe"
@@ -275,6 +290,12 @@ def main():
             else:
                 (cache_output / (name + '.idsig')).unlink(missing_ok=True)
         for name in sorted(packages):
+            if options.mode == 'unified':
+                aapt = sdk / 'build-tools' / '35.0.0' / 'aapt.exe'
+                if not aapt.is_file():
+                    raise RuntimeError('aapt missing. Reinstall Android SDK Build-Tools 35.0.0.')
+                # 反查统一安装包具有手机和电视启动入口。
+                verify_unified_entry(cache_output / name, aapt, env)
             # 为同一次导出的安装包添加统一年月日时分秒。
             published = export_name(name, timestamp)
             shutil.copyfile(cache_output / name, staged / published)

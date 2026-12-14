@@ -37,6 +37,7 @@ public class WebDialog {
 
     // 按设备类型设置网页弹窗尺寸。
     private void initDialog() {
+        // 判断当前页面是否使用电视模式。
         if (Util.isLeanback()) {
             WindowManager.LayoutParams params = dialog.getWindow().getAttributes();
             params.height = (int) (ResUtil.getScreenHeight() * 0.8f);

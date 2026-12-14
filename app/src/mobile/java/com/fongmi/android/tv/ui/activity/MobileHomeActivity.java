@@ -48,7 +48,7 @@ import com.google.android.material.navigation.NavigationBarView;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
-public class HomeActivity extends BaseActivity implements NavigationBarView.OnItemSelectedListener {
+public class MobileHomeActivity extends BaseActivity implements NavigationBarView.OnItemSelectedListener {
 
     private FragmentStateManager mManager;
     private ActivityHomeBinding mBinding;
@@ -82,6 +82,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
     @Override
     protected void initEvent() {
         mBinding.navigation.setOnItemSelectedListener(this);
+        // 创建直播快捷方式。
         mBinding.navigation.findViewById(R.id.live).setOnLongClickListener(this::addShortcut);
     }
 
@@ -148,6 +149,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         LiveConfig.load(Config.find(url, 1), new Callback() {
             @Override
             public void success() {
+                // 打开手机直播页面。
                 openLive();
             }
         });
@@ -159,13 +161,17 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         mBinding.navigation.getMenu().findItem(R.id.live).setVisible(LiveConfig.hasUrl());
     }
 
+    // 打开手机直播页面。
     private boolean openLive() {
-        LiveActivity.start(this);
+        // 打开手机直播页面。
+        MobileLiveActivity.start(this);
         return false;
     }
 
+    // 创建直播快捷方式。
     private boolean addShortcut(View view) {
-        ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(this, getString(R.string.nav_live)).setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher)).setIntent(new Intent(Intent.ACTION_VIEW, null, this, LiveActivity.class)).setShortLabel(getString(R.string.nav_live)).build();
+        Intent live = new Intent(Intent.ACTION_VIEW).setClassName(this, getPackageName() + ".ui.activity.LiveActivity");
+        ShortcutInfoCompat info = new ShortcutInfoCompat.Builder(this, getString(R.string.nav_live)).setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher)).setIntent(live).setShortLabel(getString(R.string.nav_live)).build();
         PendingIntent pendingIntent = PendingIntent.getBroadcast(this, 0, new Intent(this, ShortcutReceiver.class).setAction(ShortcutReceiver.ACTION), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         ShortcutManagerCompat.requestPinShortcut(this, info, pendingIntent.getIntentSender());
         return true;
@@ -191,6 +197,7 @@ public class HomeActivity extends BaseActivity implements NavigationBarView.OnIt
         if (mBinding.navigation.getSelectedItemId() == item.getItemId()) return false;
         if (item.getItemId() == R.id.setting) return mManager.change(1);
         if (item.getItemId() == R.id.vod) return mManager.change(0);
+        // 打开手机直播页面。
         if (item.getItemId() == R.id.live) return openLive();
         return false;
     }

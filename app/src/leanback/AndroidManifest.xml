@@ -84,7 +84,7 @@
         </activity>
 
         <activity
-            android:name=".ui.activity.CastActivity"
+            android:name=".ui.activity.TvCastActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="true"
             android:launchMode="singleTop"
@@ -149,6 +149,11 @@
             android:name=".ui.activity.SettingPlayerActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:screenOrientation="sensorLandscape" />
+
+        <activity-alias
+            android:name=".ui.activity.CastActivity"
+            android:exported="true"
+            android:targetActivity=".ui.activity.TvCastActivity" />
 
         <activity-alias
             android:name=".ui.activity.HomeActivity"

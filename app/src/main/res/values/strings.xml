@@ -76,6 +76,8 @@
     <string name="setting_player">Player setting</string>
     <string name="setting_incognito">Incognito mode</string>
     <string name="setting_size">Image size</string>
+    <string name="setting_screen_mode">Interface mode</string>
+    <string name="screen_mode_failed">Could not change the interface mode</string>
     <string name="setting_doh">DoH</string>
     <string name="setting_proxy">Proxy</string>
     <string name="setting_cache">Cache</string>
@@ -219,4 +221,9 @@
     <string name="live_line_rejected"> · Skipped (tap to restore)</string>
     <string name="live_line_reject">Wrong content: skip</string>
     <string name="live_line_all_rejected">All lines were marked as wrong content. Open Sources and select a line to restore it.</string>
+    <string-array name="screen_mode_options">
+        <item>Automatic</item>
+        <item>Phone</item>
+        <item>TV</item>
+    </string-array>
 </resources>

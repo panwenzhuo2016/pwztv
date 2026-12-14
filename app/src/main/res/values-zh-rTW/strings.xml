@@ -75,6 +75,8 @@
     <string name="setting_player">播放設定</string>
     <string name="setting_incognito">無痕模式</string>
     <string name="setting_size">圖片尺寸</string>
+    <string name="setting_screen_mode">介面模式</string>
+    <string name="screen_mode_failed">無法切換介面模式</string>
     <string name="setting_doh">DoH</string>
     <string name="setting_proxy">Proxy</string>
     <string name="setting_cache">暫存</string>
@@ -213,4 +215,9 @@
     <string name="live_line_rejected"> · 已跳過（點選恢復）</string>
     <string name="live_line_reject">內容不符，跳過</string>
     <string name="live_line_all_rejected">本頻道線路均已標記為內容不符，可在線路清單中點選恢復</string>
+    <string-array name="screen_mode_options">
+        <item>自動識別</item>
+        <item>手機</item>
+        <item>電視</item>
+    </string-array>
 </resources>

@@ -5,6 +5,8 @@ import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +17,7 @@ import androidx.core.os.HandlerCompat;
 
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResourceBudget;
+import com.fongmi.android.tv.utils.ScreenMode;
 import com.fongmi.hook.Hook;
 import com.github.catvod.Init;
 import com.google.gson.Gson;
@@ -35,6 +38,7 @@ public class App extends Application implements Application.ActivityLifecycleCal
     private final Gson gson;
     private final long time;
     private ResourceBudget resourceBudget;
+    private volatile Context screenContext;
     private Hook hook;
 
     // 初始化执行器并使用默认资源预算。
@@ -57,12 +61,35 @@ public class App extends Application implements Application.ActivityLifecycleCal
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
+        // 刷新应用的界面资源配置。
+        refreshScreenConfiguration();
         ActivityManager manager = (ActivityManager) base.getSystemService(Context.ACTIVITY_SERVICE);
         // 兼顾系统低内存标记和应用堆额度。
         resourceBudget = ResourceBudget.forDevice(manager != null && manager.isLowRamDevice(), manager == null ? 0 : manager.getMemoryClass());
         // 调整搜索并发且保留所有排队任务。
         resourceBudget.configureSearch(searchExecutor);
-        Init.set(base);
+    }
+
+    // 刷新应用的界面资源配置。
+    public void refreshScreenConfiguration() {
+        // 为统一包设置匹配界面模式的资源配置。
+        screenContext = ScreenMode.configure(getBaseContext());
+        Init.set(screenContext);
+    }
+
+    // 返回当前界面模式的应用资源。
+    @Override
+    public Resources getResources() {
+        Context context = screenContext;
+        return context == null ? super.getResources() : context.getResources();
+    }
+
+    // 系统配置变化后刷新界面资源。
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // 刷新应用的界面资源配置。
+        refreshScreenConfiguration();
     }
 
     @Override

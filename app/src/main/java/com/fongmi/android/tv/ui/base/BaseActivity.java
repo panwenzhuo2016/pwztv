@@ -4,6 +4,7 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.DisplayCutout;
@@ -20,6 +21,7 @@ import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.ui.custom.CustomWallView;
 import com.fongmi.android.tv.utils.ResUtil;
+import com.fongmi.android.tv.utils.ScreenMode;
 import com.fongmi.android.tv.utils.Util;
 
 import org.greenrobot.eventbus.EventBus;
@@ -32,12 +34,20 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     protected abstract ViewBinding getBinding();
 
+    // 为页面应用当前界面资源配置。
+    @Override
+    protected void attachBaseContext(Context base) {
+        // 为统一包设置匹配界面模式的资源配置。
+        super.attachBaseContext(ScreenMode.configure(base));
+    }
+
     // 按设备类型初始化页面。
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // 按设备类型配置页面恢复。
         ScreenUi.installFragmentFactory(this);
         super.onCreate(savedInstanceState);
+        // 判断当前页面是否使用电视模式。
         boolean leanback = Util.isLeanback();
         // 按设备类型设置页面显示。
         if (!leanback) ScreenUi.prepare(this);
@@ -48,7 +58,7 @@ public abstract class BaseActivity extends AppCompatActivity {
             // 按设备类型设置页面显示。
             ScreenUi.prepare(this);
             setBackCallback();
-            // 初始化电视页面视图。
+            // 初始化页面视图。
             initView();
         } else {
             initView(savedInstanceState);
@@ -75,7 +85,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void initView(Bundle savedInstanceState) {
     }
 
-    // 初始化电视页面视图。
+    // 初始化页面视图。
     protected void initView() {
     }
 

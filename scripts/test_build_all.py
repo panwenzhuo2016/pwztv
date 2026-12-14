@@ -119,12 +119,13 @@ class BuildAllTest(unittest.TestCase):
             self.assertTrue((root / '.gradle' / 'debug-build-cache').is_dir())
             self.assertTrue((root / '.gradle' / 'release-cache').is_dir())
 
-    # 反查四个入口仅构建发布所选包并保留其他产物。
+    # 反查各入口仅构建发布所选包并保留其他产物。
     def test_each_entry_builds_and_publishes_only_its_selected_apk(self):
         entries = [('build_32.bat', '32', 'mobile', 'p32.apk', 'MobileArmeabi_v7a'),
                    ('build_64.bat', '64', 'mobile', 'p.apk', 'MobileArm64_v8a'),
                    ('build_32_tv.bat', '32', 'leanback', 'p-tv32.apk', 'LeanbackArmeabi_v7a'),
-                   ('build_64_tv.bat', '64', 'leanback', 'p-tv.apk', 'LeanbackArm64_v8a')]
+                   ('build_64_tv.bat', '64', 'leanback', 'p-tv.apk', 'LeanbackArm64_v8a'),
+                   ('build_unified.bat', 'universal', 'unified', 'p-unified-arm.apk', 'UnifiedUniversal')]
         for entry, abi, mode, name, variant in entries:
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
                 wrapper = (build.ROOT / entry).read_bytes()
@@ -140,7 +141,8 @@ class BuildAllTest(unittest.TestCase):
                 java = root / 'jdk' / 'bin' / 'java.exe'
                 signer = root / 'apksigner.jar'
                 keystore = root / 'release.jks'
-                for tool in (aligner, java, java.with_name('keytool.exe'), signer, keystore,
+                aapt = sdk / 'build-tools' / '35.0.0' / 'aapt.exe'
+                for tool in (aligner, aapt, java, java.with_name('keytool.exe'), signer, keystore,
                              root / 'scripts' / 'apk_size.py', root / 'scripts' / 'release_cache.py'):
                     tool.parent.mkdir(parents=True, exist_ok=True)
                     tool.write_bytes(b'fixture tool')
@@ -150,6 +152,8 @@ class BuildAllTest(unittest.TestCase):
                     with zipfile.ZipFile(folder / apk_name, 'w') as archive:
                         archive.writestr('classes.dex', b'fresh selected APK')
                         archive.writestr('assets/libmitv.so', b'fixture asset' * 100)
+                        archive.writestr('lib/arm64-v8a/libfixture.so', b'64-bit')
+                        archive.writestr('lib/armeabi-v7a/libfixture.so', b'32-bit')
                     (folder / 'output-metadata.json').write_text(build.json.dumps({
                         'variantName': device + architecture.capitalize() + 'Release',
                         'elements': [{'outputFile': apk_name}],
@@ -175,6 +179,7 @@ class BuildAllTest(unittest.TestCase):
                 stack.enter_context(patch.object(build, 'find_sdk', return_value=(sdk, signer)))
                 stack.enter_context(patch.object(build, 'signing_environment', return_value=(keystore, 'release', {})))
                 stack.enter_context(patch.object(build, 'run', side_effect=fake_run))
+                stack.enter_context(patch.object(build, 'verify_unified_entry'))
                 stack.enter_context(redirect_stdout(io.StringIO()))
                 # 按构建类型验签并导出到独立目录。
                 build.main()
@@ -332,6 +337,19 @@ class BuildAllTest(unittest.TestCase):
         self.assertEqual({'p-arm.apk', 'p-tv-arm.apk'},
                          {build.APK_NAMES[(mode, 'universal')] for mode in options.modes})
 
+    # 验证统一入口只构建一个双架构安装包。
+    def test_unified_mode_requires_universal_architecture(self):
+        # 解析设备架构构建类型及Python选项。
+        options = build.build_options(['--abi', 'universal', '--mode', 'unified'])
+        # 按构建类型选择任务并显式设置Python依赖。
+        command = build.gradle_command(options)
+        self.assertEqual([':app:assembleUnifiedUniversalRelease'],
+                         [part for part in command if part.startswith(':app:')])
+        self.assertEqual('p-unified-arm.apk', build.APK_NAMES[('unified', 'universal')])
+        with self.assertRaises(SystemExit):
+            # 解析设备架构构建类型及Python选项。
+            build.build_options(['--mode', 'unified'])
+
     # 反查安装包缺少任一架构时拒绝发布。
     def test_universal_apk_requires_both_native_architectures(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -345,6 +363,23 @@ class BuildAllTest(unittest.TestCase):
                 archive.writestr('lib/armeabi-v7a/libexample.so', b'32-bit')
             # 反查双架构安装包包含两种原生库。
             build.verify_universal_architectures(apk)
+
+    # 验证统一安装包必须同时具备两种启动入口。
+    def test_unified_apk_requires_both_launchers(self):
+        apk = Path('unified.apk')
+        aapt = Path('aapt.exe')
+        cases = [('launchable-activity: mobile\nleanback-launchable-activity: tv\n', True),
+                 ('launchable-activity: mobile\n', False),
+                 ('leanback-launchable-activity: tv\n', False)]
+        for output, valid in cases:
+            with self.subTest(output=output), patch.object(build.subprocess, 'run', return_value=SimpleNamespace(stdout=output)):
+                if valid:
+                    # 反查统一安装包具有手机和电视启动入口。
+                    build.verify_unified_entry(apk, aapt, {})
+                else:
+                    with self.assertRaises(RuntimeError):
+                        # 反查统一安装包具有手机和电视启动入口。
+                        build.verify_unified_entry(apk, aapt, {})
 
     # 反查ZIP内容以拒绝运行时误带或漏带。
     def test_checks_written_apk_contents_against_selected_runtime(self):

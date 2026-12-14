@@ -10,11 +10,15 @@ import androidx.annotation.NonNull;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.config.LiveConfig;
+import com.fongmi.android.tv.utils.Util;
 
 public class BootReceiver extends BroadcastReceiver {
 
+    // 仅在电视模式处理开机网络事件。
     @Override
     public void onReceive(Context context, Intent intent) {
+        // 判断当前页面是否使用电视模式。
+        if (!Util.isLeanback()) return;
         registerCallback();
     }
 

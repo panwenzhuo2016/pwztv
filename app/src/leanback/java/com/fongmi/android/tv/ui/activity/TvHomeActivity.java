@@ -416,7 +416,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
                 PushActivity.start(this);
                 break;
             case R.string.home_cast:
-                CastActivity.start(this);
+                // 打开电视投屏页面。
+                TvCastActivity.start(this);
                 break;
             case R.string.home_setting:
                 SettingActivity.start(this);

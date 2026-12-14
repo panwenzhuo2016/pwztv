@@ -20,10 +20,11 @@ import com.fongmi.android.tv.databinding.FragmentSettingBinding;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigCallback;
-import com.fongmi.android.tv.ui.activity.HomeActivity;
+import com.fongmi.android.tv.ui.activity.MobileHomeActivity;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.dialog.ConfigDialog;
 import com.fongmi.android.tv.ui.dialog.HistoryDialog;
+import com.fongmi.android.tv.ui.dialog.ScreenModeDialog;
 import com.fongmi.android.tv.utils.FileChooser;
 import com.fongmi.android.tv.utils.DiagnosticLog;
 import com.fongmi.android.tv.utils.FileUtil;
@@ -51,8 +52,9 @@ public class SettingFragment extends BaseFragment implements ConfigCallback {
         return getString(value ? R.string.setting_on : R.string.setting_off);
     }
 
-    private HomeActivity getRoot() {
-        return (HomeActivity) requireActivity();
+    // 获取手机首页。
+    private MobileHomeActivity getRoot() {
+        return (MobileHomeActivity) requireActivity();
     }
 
     @Override
@@ -60,11 +62,13 @@ public class SettingFragment extends BaseFragment implements ConfigCallback {
         return mBinding = FragmentSettingBinding.inflate(inflater, container, false);
     }
 
-    // 初始化精简设置与壁纸状态。
+    // 初始化页面视图。
     @Override
     protected void initView() {
         EventBus.getDefault().register(this);
         mBinding.wallUrl.setText(WallConfig.getDesc());
+        // 绑定统一包的界面模式设置。
+        ScreenModeDialog.bind(requireActivity(), mBinding.screenMode, mBinding.screenModeText);
         // 显示无痕模式与图片尺寸。
         setOtherText();
         setCacheText();
@@ -173,6 +177,7 @@ public class SettingFragment extends BaseFragment implements ConfigCallback {
     }
 
     private void onPlayer(View view) {
+        // 获取手机首页。
         getRoot().change(2);
     }
 

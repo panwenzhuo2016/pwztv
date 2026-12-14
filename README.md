@@ -6,6 +6,8 @@
 
 手机使用 `build_32.bat` 或 `build_64.bat`；电视、盒子和投影使用 `build_32_tv.bat` 或 `build_64_tv.bat`。无人值守可追加 `--no-pause`，查看帮助可追加 `--help`。
 
+双击 `build_unified.bat` 可构建手机、电视共用的 ARM 32/64 位安装包。应用默认自动识别界面，也可在设置的「界面模式」中手动选择；切换后应用会重新打开。统一包在 64 位进程中无法加载仅提供 32 位版本的 MITV/P2P/P3P 原生库。
+
 界面资源仅打包英文与中文（含简体、繁体），片源和国际频道保留。Release 开启代码和资源裁剪，并在签名前额外压缩 `assets/libmitv.so`，重新进行 16KB 原生库对齐并核对内容，其他原生库保留原压缩方式。Debug 使用 Gradle 的 `assemble…Debug` 自动签名流程，验签后原样复制 APK，不额外压缩或重新签名，默认不启用代码和资源裁剪，安装包通常更大。
 
 默认 APK **不携带 Python 运行时**，保留当前全部片源配置和 Java、JavaScript、直接采集接口及直播能力。现有随包配置没有直接声明 Python 片源；远程 Java 插件核心受保护，移除 Python 后仍需抽样验证插件播放。以后需要 Python 脚本源，可在对应 BAT 后追加 `--with-python`，例如 `build_64_tv.bat --with-python`。直接使用 Gradle 时对应 `-PwithPython=true`，默认值为 `false`。完整版本仅在首次使用 Python 源时启动运行时。默认版本遇到 Python 源会提示当前版本不支持该类型片源，其他来源继续正常加载。脚本在签名前检查 APK 内容，防止 Python 组件遗漏或误带入默认包；两种构建使用相同输出文件名，后一次成功构建会覆盖同架构旧包。
@@ -18,6 +20,7 @@
 | `build_64.bat` | `p.apk` | 64 位 ARM 安卓手机、平板 |
 | `build_32_tv.bat` | `p-tv32.apk` | 32 位 ARM 安卓电视、盒子、投影 |
 | `build_64_tv.bat` | `p-tv.apk` | 64 位 ARM 安卓电视、盒子、投影 |
+| `build_unified.bat` | `p-unified-arm.apk` | ARM 32/64 位安卓手机、平板、电视、盒子、投影 |
 
 按设备的安卓系统架构选择安装包。极米需支持安装第三方安卓应用；iPhone、iPad 不支持这些 APK。
 

@@ -180,12 +180,18 @@ public class Util {
         return formats.stream().map(format -> parse(format, source)).map(Date::getTime).filter(time -> time > 0).findFirst().orElse(0L);
     }
 
+    // 判断当前页面是否使用电视模式。
     public static boolean isLeanback() {
-        return "leanback".equals(BuildConfig.FLAVOR_mode);
+        if ("leanback".equals(BuildConfig.FLAVOR_mode)) return true;
+        if (!"unified".equals(BuildConfig.FLAVOR_mode)) return false;
+        // 判断统一包应使用哪种设备界面。
+        return ScreenMode.isTelevision(App.get());
     }
 
+    // 判断当前页面是否使用手机模式。
     public static boolean isMobile() {
-        return "mobile".equals(BuildConfig.FLAVOR_mode);
+        // 判断当前页面是否使用电视模式。
+        return "mobile".equals(BuildConfig.FLAVOR_mode) || "unified".equals(BuildConfig.FLAVOR_mode) && !isLeanback();
     }
 
     public static String format(StringBuilder builder, Formatter formatter, long timeMs) {

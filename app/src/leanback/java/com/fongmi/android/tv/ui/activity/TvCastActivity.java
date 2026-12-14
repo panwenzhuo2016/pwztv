@@ -51,7 +51,7 @@ import org.greenrobot.eventbus.ThreadMode;
 
 import java.util.UUID;
 
-public class CastActivity extends BaseActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, RenderControl, ServiceConnection, Clock.Callback {
+public class TvCastActivity extends BaseActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, RenderControl, ServiceConnection, Clock.Callback {
 
     private ActivityCastBinding mBinding;
     private DLNARendererService mService;
@@ -68,8 +68,9 @@ public class CastActivity extends BaseActivity implements CustomKeyDownVod.Liste
     private String tag;
     private int scale;
 
+    // 打开电视投屏页面。
     public static void start(Activity activity) {
-        activity.startActivity(new Intent(activity, CastActivity.class));
+        activity.startActivity(new Intent(activity, TvCastActivity.class));
     }
 
     @Override

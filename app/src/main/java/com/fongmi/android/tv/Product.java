@@ -12,6 +12,7 @@ public class Product {
 
     // 按界面类型返回设备类型。
     public static int getDeviceType() {
+        // 判断当前页面是否使用电视模式。
         return Util.isLeanback() ? 0 : 1;
     }
 

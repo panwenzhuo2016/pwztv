@@ -3,6 +3,32 @@ plugins {
 }
 
 def withPython = providers.gradleProperty('withPython').orElse('false').get().toBoolean()
+def unifiedTvResources = layout.buildDirectory.dir('generated/unified-tv-res')
+def unifiedManifest = layout.buildDirectory.file('generated/unified-manifest/AndroidManifest.xml')
+
+tasks.register('prepareUnifiedTvResources', Exec) {
+    inputs.dir('src/leanback/res')
+    inputs.dir('src/mobile/res')
+    inputs.dir('src/main/res')
+    inputs.file(rootProject.file('scripts/unified_resources.py'))
+    outputs.dir(unifiedTvResources)
+    commandLine(providers.environmentVariable('PWZTV_BUILD_PYTHON').orElse('python').get(),
+            rootProject.file('scripts/unified_resources.py'))
+}
+
+tasks.register('prepareUnifiedManifest', Exec) {
+    inputs.files('src/mobile/AndroidManifest.xml', 'src/leanback/AndroidManifest.xml',
+            rootProject.file('scripts/unified_manifest.py'))
+    outputs.file(unifiedManifest)
+    commandLine(providers.environmentVariable('PWZTV_BUILD_PYTHON').orElse('python').get(),
+            rootProject.file('scripts/unified_manifest.py'))
+}
+
+tasks.configureEach {
+    if (name.contains('Unified') && !name.startsWith('prepareUnified')) {
+        dependsOn('prepareUnifiedTvResources', 'prepareUnifiedManifest')
+    }
+}
 
 android {
     namespace 'com.fongmi.android.tv'
@@ -40,6 +66,9 @@ android {
         mobile {
             dimension "mode"
         }
+        unified {
+            dimension "mode"
+        }
         arm64_v8a {
             dimension "abi"
             ndk { abiFilters "arm64-v8a" }
@@ -62,6 +91,11 @@ android {
     sourceSets {
         main.java.srcDir(withPython ? 'src/python/java' : 'src/noPython/java')
         test.java.srcDir(withPython ? 'src/pythonTest/java' : 'src/noPythonTest/java')
+        mobile.java.srcDir('src/mobileUi/java')
+        leanback.java.srcDir('src/leanbackUi/java')
+        unified.java.srcDirs('src/mobile/java', 'src/leanback/java')
+        unified.res.srcDirs('src/mobile/res', unifiedTvResources)
+        unified.manifest.srcFile(unifiedManifest)
     }
 
     buildTypes {
@@ -86,7 +120,8 @@ android {
     android.applicationVariants.configureEach { variant ->
         variant.outputs.configureEach { output ->
             // 按设备类型与架构生成简短安装包名。
-            def deviceSuffix = variant.productFlavors[0].name == 'leanback' ? '-tv' : ''
+            def deviceSuffix = variant.productFlavors[0].name == 'leanback' ? '-tv' :
+                    variant.productFlavors[0].name == 'unified' ? '-unified' : ''
             def abiSuffix = variant.productFlavors[1].name == 'armeabi_v7a' ? '32' :
                     variant.productFlavors[1].name == 'universal' ? '-arm' : ''
             outputFileName = "p${deviceSuffix}${abiSuffix}.apk"
@@ -168,6 +203,11 @@ dependencies {
     implementation 'pl.droidsonroids.gif:android-gif-drawable:1.2.31'
     leanbackImplementation 'androidx.leanback:leanback:1.2.0'
     leanbackImplementation 'com.github.JessYanCoding:AndroidAutoSize:1.2.1'
+    unifiedImplementation 'androidx.leanback:leanback:1.2.0'
+    unifiedImplementation 'com.github.JessYanCoding:AndroidAutoSize:1.2.1'
+    unifiedImplementation 'androidx.biometric:biometric:1.1.0'
+    unifiedImplementation 'com.google.android.flexbox:flexbox:3.0.0'
+    unifiedImplementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     mobileImplementation 'androidx.biometric:biometric:1.1.0'
     mobileImplementation 'com.google.android.flexbox:flexbox:3.0.0'
     mobileImplementation 'com.journeyapps:zxing-android-embedded:4.3.0'
