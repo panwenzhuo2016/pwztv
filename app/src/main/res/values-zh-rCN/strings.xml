@@ -234,4 +234,9 @@
     <string name="source_probe_media_failed">线路抽样失败</string>
     <string name="source_probe_unsupported">不支持检测</string>
     <string name="source_probe_incomplete">检测未完成</string>
+    <string name="source_probe_reason_response">响应无效</string>
+    <string name="source_probe_reason_dns">域名解析失败</string>
+    <string name="source_probe_reason_certificate">证书错误</string>
+    <string name="source_probe_reason_network">连接失败</string>
+    <string name="source_probe_reason_process">检测进程异常</string>
 </resources>

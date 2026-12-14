@@ -4,6 +4,8 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Live;
+import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.utils.Prefers;
 import com.github.catvod.utils.Trans;
 import com.google.gson.Gson;
@@ -75,8 +77,11 @@ public class SourceRatingTest {
         Site site = mock(Site.class), other = mock(Site.class);
         when(site.getKey()).thenReturn("tested");
         when(other.getKey()).thenReturn("other");
-        try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class)) {
+        try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class); MockedStatic<ResUtil> resources = mockStatic(ResUtil.class)) {
             preferences.when(Prefers::getPrefers).thenReturn(prefs);
+            resources.when(() -> ResUtil.getString(R.string.source_probe_unsupported)).thenReturn("不支持检测");
+            resources.when(() -> ResUtil.getString(R.string.source_probe_failed)).thenReturn("检测失败");
+            resources.when(() -> ResUtil.getString(R.string.source_probe_reason_response)).thenReturn("响应无效");
             // 根据点播配置定位检测记录。
             String key = SourceProbeStore.key(site);
             // 保存单个来源或线路的检测结果。
@@ -109,6 +114,23 @@ public class SourceRatingTest {
             assertEquals(SourceProbeStore.FAILED, SourceProbeStore.status(SourceProbeStore.lineKey("https://example.org/live$new")));
             // 读取脱敏后的失败原因。
             assertEquals("Timeout", SourceProbeStore.reason(line));
+            Live live = mock(Live.class);
+            when(live.getName()).thenReturn("直播");
+            // 根据直播配置定位检测记录。
+            String liveKey = SourceProbeStore.key(live);
+            // 保存单个来源或线路的检测结果。
+            SourceProbeStore.save(liveKey, -1, SourceProbeStore.UNSUPPORTED, "UnsupportedSource");
+            // 读取检测状态。
+            assertEquals(SourceProbeStore.UNSUPPORTED, SourceProbeStore.status(liveKey));
+            // 读取直播订阅评分，未评分返回负数。
+            assertEquals(-1, SourceRating.score(live));
+            // 为直播名称追加本机评分。
+            assertEquals("直播 [不支持检测]", SourceRating.label(live));
+            when(site.getName()).thenReturn("点播");
+            // 保存单个来源或线路的检测结果。
+            SourceProbeStore.save(key, 0, SourceProbeStore.FAILED, "IllegalArgumentException");
+            // 在来源名称后显示本机样本评分。
+            assertEquals("点播 [17 检测失败: 响应无效]", SourceRating.label(site));
         }
     }
     // 反查直播评分并验证高分与屏蔽线路的选择。

@@ -234,4 +234,9 @@
     <string name="source_probe_media_failed">線路抽樣失敗</string>
     <string name="source_probe_unsupported">不支援檢測</string>
     <string name="source_probe_incomplete">檢測未完成</string>
+    <string name="source_probe_reason_response">回應無效</string>
+    <string name="source_probe_reason_dns">網域解析失敗</string>
+    <string name="source_probe_reason_certificate">憑證錯誤</string>
+    <string name="source_probe_reason_network">連線失敗</string>
+    <string name="source_probe_reason_process">檢測程序異常</string>
 </resources>

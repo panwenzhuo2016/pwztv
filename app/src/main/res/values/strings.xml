@@ -240,4 +240,9 @@
     <string name="source_probe_media_failed">Sample lines failed</string>
     <string name="source_probe_unsupported">Unsupported source</string>
     <string name="source_probe_incomplete">Check incomplete</string>
+    <string name="source_probe_reason_response">Invalid response</string>
+    <string name="source_probe_reason_dns">Domain lookup failed</string>
+    <string name="source_probe_reason_certificate">Certificate error</string>
+    <string name="source_probe_reason_network">Connection failed</string>
+    <string name="source_probe_reason_process">Checker unavailable</string>
 </resources>

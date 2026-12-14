@@ -231,7 +231,7 @@ public final class SourceProbeService extends Service {
             live.setJar(input.getString("jar", ""));
             playlist = live.recent().spider().liveContent(url);
         } else {
-            if (!url.startsWith("http://") && !url.startsWith("https://")) return result(0, SourceProbeStore.UNSUPPORTED, "UnsupportedSource");
+            if (!url.startsWith("http://") && !url.startsWith("https://")) return result(-1, SourceProbeStore.UNSUPPORTED, "UnsupportedSource");
             // 限制读取字节数并拒绝非成功响应。
             playlist = new String(read(url, 8 * 1024 * 1024, headers), StandardCharsets.UTF_8);
         }

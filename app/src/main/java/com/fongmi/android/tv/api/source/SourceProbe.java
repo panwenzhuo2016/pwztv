@@ -169,8 +169,9 @@ public final class SourceProbe {
     // 避免重复排队并保留已完成的检测记录。
     private void enqueue(String key, Site site, Live live, boolean force) {
         // 读取检测状态及隔离进程异常原因。
-        boolean interrupted = SourceProbeStore.status(key) == SourceProbeStore.FAILED && "ProcessError".equals(SourceProbeStore.reason(key));
-        if (!force && !interrupted && SourceProbeStore.score(key) >= 0) return;
+        int status = SourceProbeStore.status(key);
+        boolean interrupted = status == SourceProbeStore.FAILED && "ProcessError".equals(SourceProbeStore.reason(key));
+        if (!force && !interrupted && (SourceProbeStore.score(key) >= 0 || status == SourceProbeStore.UNSUPPORTED)) return;
         // 防止同一来源重复安排检测。
         if (!SourceProbeStore.enqueue(key)) return;
         Job job = new Job(key, site, live, ++sequence, null, site == null ? liveNetwork : vodNetwork);

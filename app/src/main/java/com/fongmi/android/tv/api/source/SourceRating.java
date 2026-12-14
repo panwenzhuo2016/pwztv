@@ -69,7 +69,8 @@ public final class SourceRating {
         // 查询来源是否等待或正在检测。
         if (SourceProbeStore.pending(SourceProbeStore.key(live))) return -1;
         // 读取检测状态。
-        if (SourceProbeStore.status(SourceProbeStore.key(live)) == SourceProbeStore.INCOMPLETE) return -1;
+        int status = SourceProbeStore.status(SourceProbeStore.key(live));
+        if (status == SourceProbeStore.INCOMPLETE || status == SourceProbeStore.UNSUPPORTED) return -1;
         // 使用独立命名空间区分直播订阅与线路。
         int observed = liveScore(liveKey("source", live.getName() + "\n" + live.getUrl() + "\n" + live.getApi()));
         // 组合检测分和实际使用分。
@@ -144,7 +145,23 @@ public final class SourceRating {
         };
         // 读取脱敏后的失败原因。
         String reason = status == SourceProbeStore.FAILED || status == SourceProbeStore.INCOMPLETE ? SourceProbeStore.reason(key) : "";
-        return name + " [" + (status == SourceProbeStore.INCOMPLETE ? "" : score + " ") + ResUtil.getString(resource) + (reason.isEmpty() ? "" : ": " + reason) + "]";
+        // 将检测异常转换成可读原因。
+        String detail = reasonLabel(reason);
+        return name + " [" + (score < 0 ? "" : score + " ") + ResUtil.getString(resource) + (detail.isEmpty() ? "" : ": " + detail) + "]";
+    }
+
+    // 将检测异常转换成可读原因。
+    private static String reasonLabel(String reason) {
+        if (reason == null || reason.isEmpty()) return "";
+        if (reason.matches("HTTP [0-9]{3}")) return reason;
+        int resource;
+        if (reason.contains("Json") || reason.contains("IllegalArgument")) resource = R.string.source_probe_reason_response;
+        else if (reason.contains("UnknownHost")) resource = R.string.source_probe_reason_dns;
+        else if (reason.contains("SSL") || reason.contains("Certificate")) resource = R.string.source_probe_reason_certificate;
+        else if (reason.contains("IOException") || reason.contains("Connect")) resource = R.string.source_probe_reason_network;
+        else if (reason.contains("Process") || reason.contains("Bind")) resource = R.string.source_probe_reason_process;
+        else return "";
+        return ResUtil.getString(resource);
     }
 
     // 按评分降序排列直播订阅且保留同分顺序。
@@ -170,7 +187,8 @@ public final class SourceRating {
         // 查询来源是否等待或正在检测。
         if (SourceProbeStore.pending(SourceProbeStore.key(site))) return -1;
         // 读取检测状态。
-        if (SourceProbeStore.status(SourceProbeStore.key(site)) == SourceProbeStore.INCOMPLETE) return -1;
+        int status = SourceProbeStore.status(SourceProbeStore.key(site));
+        if (status == SourceProbeStore.INCOMPLETE || status == SourceProbeStore.UNSUPPORTED) return -1;
         int[] result = {-1};
         // 隔离可恢复异常并返回是否完成当前操作。
         FailureGuard.run("source.rating.read", () -> {
