@@ -17,13 +17,13 @@ import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.bean.Word;
 import com.fongmi.android.tv.databinding.TvActivitySearchBinding;
 import com.fongmi.android.tv.impl.Callback;
-import com.fongmi.android.tv.ui.adapter.RecordAdapter;
+import com.fongmi.android.tv.ui.adapter.TvRecordAdapter;
 import com.fongmi.android.tv.ui.adapter.WordAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.CustomKeyboard;
 import com.fongmi.android.tv.ui.custom.CustomTextListener;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
-import com.fongmi.android.tv.ui.dialog.SiteDialog;
+import com.fongmi.android.tv.ui.dialog.TvSiteDialog;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.fongmi.android.tv.utils.Util;
 import com.fongmi.android.tv.utils.ZhuToPin;
@@ -37,10 +37,10 @@ import java.util.Map;
 import okhttp3.Call;
 import okhttp3.Response;
 
-public class TvSearchActivity extends BaseActivity implements WordAdapter.OnClickListener, RecordAdapter.OnClickListener, CustomKeyboard.Callback {
+public class TvSearchActivity extends BaseActivity implements WordAdapter.OnClickListener, TvRecordAdapter.OnClickListener, CustomKeyboard.Callback {
 
     private TvActivitySearchBinding mBinding;
-    private RecordAdapter mRecordAdapter;
+    private TvRecordAdapter mRecordAdapter;
     private WordAdapter mWordAdapter;
 
     // 打开电视搜索页面。
@@ -58,6 +58,7 @@ public class TvSearchActivity extends BaseActivity implements WordAdapter.OnClic
     protected void initView() {
         // 初始化电视搜索键盘。
         CustomKeyboard.init(this, mBinding);
+        // 配置电视列表。
         setRecyclerView();
         getHot();
     }
@@ -91,6 +92,7 @@ public class TvSearchActivity extends BaseActivity implements WordAdapter.OnClic
         });
     }
 
+    // 配置电视列表。
     private void setRecyclerView() {
         mBinding.wordRecycler.setItemAnimator(null);
         mBinding.wordRecycler.setHasFixedSize(false);
@@ -98,7 +100,8 @@ public class TvSearchActivity extends BaseActivity implements WordAdapter.OnClic
         mBinding.wordRecycler.setAdapter(mWordAdapter = new WordAdapter(this));
         mBinding.recordRecycler.setHasFixedSize(false);
         mBinding.recordRecycler.addItemDecoration(new SpaceItemDecoration(1, 16));
-        mBinding.recordRecycler.setAdapter(mRecordAdapter = new RecordAdapter(this));
+        // 创建电视搜索记录适配器。
+        mBinding.recordRecycler.setAdapter(mRecordAdapter = new TvRecordAdapter(this));
     }
 
     private void getHot() {
@@ -152,13 +155,17 @@ public class TvSearchActivity extends BaseActivity implements WordAdapter.OnClic
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // 显示电视页面弹窗。
         if (KeyUtil.isMenuKey(event)) showDialog();
         return super.dispatchKeyEvent(event);
     }
 
     @Override
+    // 显示电视页面弹窗。
     public void showDialog() {
-        SiteDialog.create(this).search().show();
+        // 创建电视端弹窗。
+        // 启用电视站点搜索。
+        TvSiteDialog.create(this).search().show();
     }
 
     @Override

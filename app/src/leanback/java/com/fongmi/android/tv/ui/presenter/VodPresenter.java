@@ -12,11 +12,11 @@ import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.TvAdapterVodListBinding;
 import com.fongmi.android.tv.databinding.TvAdapterVodOvalBinding;
 import com.fongmi.android.tv.databinding.TvAdapterVodRectBinding;
-import com.fongmi.android.tv.ui.base.BaseVodHolder;
+import com.fongmi.android.tv.ui.base.TvBaseVodHolder;
 import com.fongmi.android.tv.ui.base.ViewType;
-import com.fongmi.android.tv.ui.holder.VodListHolder;
-import com.fongmi.android.tv.ui.holder.VodOvalHolder;
-import com.fongmi.android.tv.ui.holder.VodRectHolder;
+import com.fongmi.android.tv.ui.holder.TvVodListHolder;
+import com.fongmi.android.tv.ui.holder.TvVodOvalHolder;
+import com.fongmi.android.tv.ui.holder.TvVodRectHolder;
 
 public class VodPresenter extends Presenter {
 
@@ -48,21 +48,25 @@ public class VodPresenter extends Presenter {
     public Presenter.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent) {
         return switch (style.getViewType()) {
             // 创建电视列表项视图。
-            case ViewType.LIST -> new VodListHolder(TvAdapterVodListBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);
+            case ViewType.LIST -> new TvVodListHolder(TvAdapterVodListBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);
             // 创建电视列表项视图。
-            case ViewType.OVAL -> new VodOvalHolder(TvAdapterVodOvalBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
+            // 设置电视视频卡片尺寸。
+            case ViewType.OVAL -> new TvVodOvalHolder(TvAdapterVodOvalBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
             // 创建电视列表项视图。
-            default -> new VodRectHolder(TvAdapterVodRectBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
+            // 设置电视视频卡片尺寸。
+            default -> new TvVodRectHolder(TvAdapterVodRectBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener).size(size);
         };
     }
 
     @Override
+    // 绑定电视列表项内容。
     public void onBindViewHolder(@NonNull Presenter.ViewHolder viewHolder, Object object) {
-        ((BaseVodHolder) viewHolder).initView((Vod) object);
+        ((TvBaseVodHolder) viewHolder).initView((Vod) object);
     }
 
     @Override
+    // 释放电视列表项资源。
     public void onUnbindViewHolder(@NonNull Presenter.ViewHolder viewHolder) {
-        ((BaseVodHolder) viewHolder).unbind();
+        ((TvBaseVodHolder) viewHolder).unbind();
     }
 }

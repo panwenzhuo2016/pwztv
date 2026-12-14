@@ -15,27 +15,29 @@ import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-public class LiveDialog implements LiveAdapter.OnClickListener {
+public class TvLiveDialog implements LiveAdapter.OnClickListener {
 
     private final TvDialogLiveBinding binding;
     private final LiveCallback callback;
     private final LiveAdapter adapter;
     private final AlertDialog dialog;
 
-    public static LiveDialog create(Activity activity) {
+    // 创建电视端弹窗。
+    public static TvLiveDialog create(Activity activity) {
         // 创建电视端弹窗。
-        return new LiveDialog(activity);
+        return new TvLiveDialog(activity);
     }
 
     // 创建电视端弹窗。
-    private LiveDialog(Activity activity) {
+    private TvLiveDialog(Activity activity) {
         this.adapter = new LiveAdapter(this);
         this.callback = (LiveCallback) activity;
         this.binding = TvDialogLiveBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
     }
 
-    public LiveDialog action() {
+    // 启用电视弹窗操作模式。
+    public TvLiveDialog action() {
         adapter.setAction(true);
         return this;
     }

@@ -25,7 +25,7 @@ import com.fongmi.android.tv.ui.activity.VodActivity;
 import com.fongmi.android.tv.ui.adapter.BaseDiffCallback;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
-import com.fongmi.android.tv.ui.custom.CustomScroller;
+import com.fongmi.android.tv.ui.custom.TvCustomScroller;
 import com.fongmi.android.tv.ui.custom.CustomSelector;
 import com.fongmi.android.tv.ui.presenter.VodPresenter;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -34,12 +34,12 @@ import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CollectFragment extends BaseFragment implements CustomScroller.Callback, VodPresenter.OnClickListener {
+public class CollectFragment extends BaseFragment implements TvCustomScroller.Callback, VodPresenter.OnClickListener {
 
     private TvFragmentTypeBinding mBinding;
     private ArrayObjectAdapter mAdapter;
     private ArrayObjectAdapter mLast;
-    private CustomScroller mScroller;
+    private TvCustomScroller mScroller;
     private SiteViewModel mViewModel;
     private Collect mCollect;
     private String mKeyword;
@@ -69,16 +69,19 @@ public class CollectFragment extends BaseFragment implements CustomScroller.Call
 
     @Override
     protected void initView() {
+        // 配置电视列表。
         setRecyclerView();
         setViewModel();
         addVideo(mCollect);
     }
 
+    // 配置电视列表。
     private void setRecyclerView() {
         CustomSelector selector = new CustomSelector();
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16), VodPresenter.class);
         mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
-        mBinding.recycler.addOnScrollListener(mScroller = new CustomScroller(this));
+        // 创建电视分页滚动器。
+        mBinding.recycler.addOnScrollListener(mScroller = new TvCustomScroller(this));
         mBinding.recycler.setHeader(getActivity(), R.id.result, R.id.recycler);
         mBinding.recycler.setVerticalSpacing(ResUtil.dp2px(16));
     }

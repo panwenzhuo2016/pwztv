@@ -13,12 +13,13 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-public class RestoreAdapter extends RecyclerView.Adapter<RestoreAdapter.ViewHolder> {
+public class TvRestoreAdapter extends RecyclerView.Adapter<TvRestoreAdapter.ViewHolder> {
 
     private final OnClickListener listener;
     private final List<File> mItems;
 
-    public RestoreAdapter(OnClickListener listener) {
+    // 创建电视备份适配器。
+    public TvRestoreAdapter(OnClickListener listener) {
         this.mItems = new ArrayList<>();
         this.listener = listener;
         this.addAll();

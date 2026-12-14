@@ -6,26 +6,27 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentActivity;
 
 import com.fongmi.android.tv.Setting;
-import com.fongmi.android.tv.databinding.TvDialogSpeedBinding;
-import com.fongmi.android.tv.impl.SpeedCallback;
+import com.fongmi.android.tv.databinding.TvDialogBufferBinding;
+import com.fongmi.android.tv.impl.BufferCallback;
 import com.fongmi.android.tv.utils.KeyUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-public class SpeedDialog {
+public class TvBufferDialog {
 
-    private final TvDialogSpeedBinding binding;
-    private final SpeedCallback callback;
+    private final TvDialogBufferBinding binding;
+    private final BufferCallback callback;
     private final AlertDialog dialog;
 
-    public static SpeedDialog create(FragmentActivity activity) {
+    // 创建电视端弹窗。
+    public static TvBufferDialog create(FragmentActivity activity) {
         // 创建电视端弹窗。
-        return new SpeedDialog(activity);
+        return new TvBufferDialog(activity);
     }
 
     // 创建电视端弹窗。
-    public SpeedDialog(FragmentActivity activity) {
-        this.callback = (SpeedCallback) activity;
-        this.binding = TvDialogSpeedBinding.inflate(LayoutInflater.from(activity));
+    public TvBufferDialog(FragmentActivity activity) {
+        this.callback = (BufferCallback) activity;
+        this.binding = TvDialogBufferBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
     }
 
@@ -41,11 +42,11 @@ public class SpeedDialog {
     }
 
     private void initView() {
-        binding.slider.setValue(Setting.getSpeed());
+        binding.slider.setValue(Setting.getBuffer());
     }
 
     private void initEvent() {
-        binding.slider.addOnChangeListener((slider, value, fromUser) -> callback.setSpeed(value));
+        binding.slider.addOnChangeListener((slider, value, fromUser) -> callback.setBuffer((int) value));
         binding.slider.setOnKeyListener((view, keyCode, event) -> {
             boolean enter = KeyUtil.isEnterKey(event);
             if (enter) dialog.dismiss();

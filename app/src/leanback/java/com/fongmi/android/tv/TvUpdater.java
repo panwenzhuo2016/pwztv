@@ -21,7 +21,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.util.Locale;
 
-public class Updater implements Download.Callback {
+public class TvUpdater implements Download.Callback {
 
     private TvDialogUpdateBinding binding;
     private final Download download;
@@ -39,21 +39,26 @@ public class Updater implements Download.Callback {
         return Github.getApk(BuildConfig.FLAVOR_mode + "-" + BuildConfig.FLAVOR_abi);
     }
 
-    public static Updater create() {
-        return new Updater();
+    // 创建电视更新工具。
+    public static TvUpdater create() {
+        // 创建电视更新工具。
+        return new TvUpdater();
     }
 
-    public Updater() {
+    // 创建电视更新工具。
+    public TvUpdater() {
         this.download = Download.create(getApk(), getFile());
     }
 
-    public Updater force() {
+    // 启用强制更新检查。
+    public TvUpdater force() {
         Notify.show(R.string.update_check);
         Setting.putUpdate(true);
         return this;
     }
 
-    private Updater check() {
+    // 清理已有更新弹窗。
+    private TvUpdater check() {
         dismiss();
         return this;
     }

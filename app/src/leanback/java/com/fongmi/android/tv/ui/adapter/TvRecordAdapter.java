@@ -15,12 +15,13 @@ import com.google.gson.reflect.TypeToken;
 import java.util.ArrayList;
 import java.util.List;
 
-public class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.ViewHolder> {
+public class TvRecordAdapter extends RecyclerView.Adapter<TvRecordAdapter.ViewHolder> {
 
     private final OnClickListener listener;
     private final List<String> mItems;
 
-    public RecordAdapter(OnClickListener listener) {
+    // 创建电视搜索记录适配器。
+    public TvRecordAdapter(OnClickListener listener) {
         this.listener = listener;
         this.mItems = getItems();
         this.listener.onDataChanged(mItems.size());

@@ -7,14 +7,15 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Result;
 
-public class CustomScroller extends RecyclerView.OnScrollListener {
+public class TvCustomScroller extends RecyclerView.OnScrollListener {
 
     private final Callback callback;
     private boolean loading;
     private boolean enable;
     private int page;
 
-    public CustomScroller(Callback callback) {
+    // 创建电视分页滚动器。
+    public TvCustomScroller(Callback callback) {
         this.callback = callback;
         this.enable = true;
         this.page = 1;

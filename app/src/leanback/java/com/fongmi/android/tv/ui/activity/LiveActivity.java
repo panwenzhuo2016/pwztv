@@ -57,8 +57,8 @@ import com.fongmi.android.tv.service.PlaybackService;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.CustomKeyDownLive;
 import com.fongmi.android.tv.ui.custom.CustomLiveListView;
-import com.fongmi.android.tv.ui.dialog.HistoryDialog;
-import com.fongmi.android.tv.ui.dialog.LiveDialog;
+import com.fongmi.android.tv.ui.dialog.TvHistoryDialog;
+import com.fongmi.android.tv.ui.dialog.TvLiveDialog;
 import com.fongmi.android.tv.ui.dialog.PassDialog;
 import com.fongmi.android.tv.ui.dialog.SubtitleDialog;
 import com.fongmi.android.tv.ui.dialog.TrackDialog;
@@ -174,6 +174,7 @@ public class LiveActivity extends BaseActivity implements GroupPresenter.OnClick
         mBinding.control.speed.setDownListener(this::onSpeedSub);
         mBinding.control.text.setUpListener(this::onSubtitleClick);
         mBinding.control.text.setDownListener(this::onSubtitleClick);
+        // 处理电视首页操作。
         mBinding.control.home.setOnClickListener(view -> onHome());
         mBinding.control.line.setOnClickListener(view -> {
             // 展示同频道线路并应用手动选择或跳过。
@@ -181,6 +182,7 @@ public class LiveActivity extends BaseActivity implements GroupPresenter.OnClick
         });
         mBinding.control.scale.setOnClickListener(view -> onScale());
         mBinding.control.speed.setOnClickListener(view -> onSpeed());
+        // 处理电视配置操作。
         mBinding.control.config.setOnClickListener(view -> onConfig());
         mBinding.control.action.setOnClickListener(view -> onAction());
         mBinding.control.invert.setOnClickListener(view -> onInvert());
@@ -367,9 +369,11 @@ public class LiveActivity extends BaseActivity implements GroupPresenter.OnClick
         hideControl();
     }
 
+    // 处理电视首页操作。
     private void onHome() {
         if (LiveConfig.isOnly()) setLive(getHome());
-        else LiveDialog.create(this).show();
+        // 创建电视端弹窗。
+        else TvLiveDialog.create(this).show();
         hideControl();
     }
 
@@ -417,8 +421,12 @@ public class LiveActivity extends BaseActivity implements GroupPresenter.OnClick
         return true;
     }
 
+    // 处理电视配置操作。
     private void onConfig() {
-        HistoryDialog.create(this).readOnly().type(1).show();
+        // 创建电视端弹窗。
+        // 启用电视历史只读模式。
+        // 设置电视端配置类型。
+        TvHistoryDialog.create(this).readOnly().type(1).show();
         hideControl();
     }
 

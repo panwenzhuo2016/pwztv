@@ -7,13 +7,15 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.viewpager.widget.ViewPager;
 
-public class CustomViewPager extends ViewPager {
+public class TvCustomViewPager extends ViewPager {
 
-    public CustomViewPager(@NonNull Context context) {
+    // 创建电视分页视图。
+    public TvCustomViewPager(@NonNull Context context) {
         super(context);
     }
 
-    public CustomViewPager(@NonNull Context context, @Nullable AttributeSet attrs) {
+    // 创建电视分页视图。
+    public TvCustomViewPager(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
     }
 

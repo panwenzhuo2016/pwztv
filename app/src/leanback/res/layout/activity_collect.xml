@@ -30,7 +30,8 @@
         app:focusOutEnd="true"
         app:focusOutFront="true" />
 
-    <com.fongmi.android.tv.ui.custom.CustomViewPager
+    <!-- 创建电视分页视图。 -->
+    <com.fongmi.android.tv.ui.custom.TvCustomViewPager
         android:id="@+id/pager"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />

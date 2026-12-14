@@ -34,7 +34,7 @@ import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.ui.adapter.BaseDiffCallback;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
-import com.fongmi.android.tv.ui.custom.CustomScroller;
+import com.fongmi.android.tv.ui.custom.TvCustomScroller;
 import com.fongmi.android.tv.ui.custom.CustomSelector;
 import com.fongmi.android.tv.ui.presenter.FilterPresenter;
 import com.fongmi.android.tv.ui.presenter.VodPresenter;
@@ -48,13 +48,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-public class TypeFragment extends BaseFragment implements CustomScroller.Callback, VodPresenter.OnClickListener, SwipeRefreshLayout.OnRefreshListener {
+public class TypeFragment extends BaseFragment implements TvCustomScroller.Callback, VodPresenter.OnClickListener, SwipeRefreshLayout.OnRefreshListener {
 
     private HashMap<String, String> mExtends;
     private TvFragmentTypeBinding mBinding;
     private ArrayObjectAdapter mAdapter;
     private ArrayObjectAdapter mLast;
-    private CustomScroller mScroller;
+    private TvCustomScroller mScroller;
     private SiteViewModel mViewModel;
     private List<Filter> mFilters;
     private boolean headerVisible;
@@ -114,9 +114,11 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     }
 
     @Override
+    // 初始化电视页面。
     protected void initView() {
         mBinding.swipeLayout.setColorSchemeResources(R.color.accent);
-        mScroller = new CustomScroller(this);
+        // 创建电视分页滚动器。
+        mScroller = new TvCustomScroller(this);
         // 兼容旧页面参数并校验筛选映射类型。
         mExtends = getExtend();
         mFilters = getFilter();

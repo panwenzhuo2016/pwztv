@@ -14,9 +14,9 @@ import com.fongmi.android.tv.impl.BufferCallback;
 import com.fongmi.android.tv.impl.SpeedCallback;
 import com.fongmi.android.tv.impl.UaCallback;
 import com.fongmi.android.tv.ui.base.BaseActivity;
-import com.fongmi.android.tv.ui.dialog.BufferDialog;
-import com.fongmi.android.tv.ui.dialog.SpeedDialog;
-import com.fongmi.android.tv.ui.dialog.UaDialog;
+import com.fongmi.android.tv.ui.dialog.TvBufferDialog;
+import com.fongmi.android.tv.ui.dialog.TvSpeedDialog;
+import com.fongmi.android.tv.ui.dialog.TvUaDialog;
 import com.fongmi.android.tv.utils.ResUtil;
 
 import java.text.DecimalFormat;
@@ -64,10 +64,13 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
 
     @Override
     protected void initEvent() {
+        // 设置电视请求标识。
         mBinding.ua.setOnClickListener(this::onUa);
         mBinding.aac.setOnClickListener(this::setAAC);
         mBinding.scale.setOnClickListener(this::setScale);
+        // 设置电视播放速度。
         mBinding.speed.setOnClickListener(this::onSpeed);
+        // 设置电视播放缓冲。
         mBinding.buffer.setOnClickListener(this::onBuffer);
         mBinding.render.setOnClickListener(this::setRender);
         mBinding.tunnel.setOnClickListener(this::setTunnel);
@@ -85,8 +88,10 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
         mBinding.caption.setVisibility(Setting.hasCaption() ? View.VISIBLE : View.GONE);
     }
 
+    // 设置电视请求标识。
     private void onUa(View view) {
-        UaDialog.create(this).show();
+        // 创建电视端弹窗。
+        TvUaDialog.create(this).show();
     }
 
     @Override
@@ -106,8 +111,10 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
         Setting.putScale(index);
     }
 
+    // 设置电视播放速度。
     private void onSpeed(View view) {
-        SpeedDialog.create(this).show();
+        // 创建电视端弹窗。
+        TvSpeedDialog.create(this).show();
     }
 
     @Override
@@ -116,8 +123,10 @@ public class SettingPlayerActivity extends BaseActivity implements UaCallback, B
         Setting.putSpeed(speed);
     }
 
+    // 设置电视播放缓冲。
     private void onBuffer(View view) {
-        BufferDialog.create(this).show();
+        // 创建电视端弹窗。
+        TvBufferDialog.create(this).show();
     }
 
     @Override

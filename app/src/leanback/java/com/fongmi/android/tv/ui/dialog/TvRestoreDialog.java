@@ -6,56 +6,48 @@ import android.view.WindowManager;
 
 import androidx.appcompat.app.AlertDialog;
 
-import com.fongmi.android.tv.bean.Config;
-import com.fongmi.android.tv.databinding.TvDialogHistoryBinding;
-import com.fongmi.android.tv.impl.ConfigCallback;
-import com.fongmi.android.tv.ui.adapter.ConfigAdapter;
+import com.fongmi.android.tv.databinding.TvDialogRestoreBinding;
+import com.fongmi.android.tv.db.AppDatabase;
+import com.fongmi.android.tv.impl.Callback;
+import com.fongmi.android.tv.ui.adapter.TvRestoreAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-public class HistoryDialog implements ConfigAdapter.OnClickListener {
+import java.io.File;
 
-    private final TvDialogHistoryBinding binding;
-    private final ConfigCallback callback;
+public class TvRestoreDialog implements TvRestoreAdapter.OnClickListener {
+
+    private final TvDialogRestoreBinding binding;
+    private final TvRestoreAdapter adapter;
     private final AlertDialog dialog;
-    private ConfigAdapter adapter;
-    private boolean readOnly;
-    private int type;
+    private Callback callback;
 
-    public static HistoryDialog create(Activity activity) {
+    // 创建电视端弹窗。
+    public static TvRestoreDialog create(Activity activity) {
         // 创建电视端弹窗。
-        return new HistoryDialog(activity);
-    }
-
-    public HistoryDialog type(int type) {
-        this.type = type;
-        return this;
+        return new TvRestoreDialog(activity);
     }
 
     // 创建电视端弹窗。
-    public HistoryDialog(Activity activity) {
-        this.callback = (ConfigCallback) activity;
-        this.binding = TvDialogHistoryBinding.inflate(LayoutInflater.from(activity));
+    public TvRestoreDialog(Activity activity) {
+        this.binding = TvDialogRestoreBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
+        // 创建电视备份适配器。
+        this.adapter = new TvRestoreAdapter(this);
     }
 
-    public HistoryDialog readOnly() {
-        this.readOnly = true;
-        return this;
-    }
-
-    public void show() {
+    public void show(Callback callback) {
+        this.callback = callback;
         setRecyclerView();
         setDialog();
     }
 
     private void setRecyclerView() {
-        adapter = new ConfigAdapter(this);
+        binding.recycler.setAdapter(adapter);
         binding.recycler.setItemAnimator(null);
         binding.recycler.setHasFixedSize(false);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 16));
-        binding.recycler.setAdapter(adapter.readOnly(readOnly).addAll(type));
     }
 
     private void setDialog() {
@@ -68,13 +60,13 @@ public class HistoryDialog implements ConfigAdapter.OnClickListener {
     }
 
     @Override
-    public void onTextClick(Config item) {
-        callback.setConfig(item);
+    public void onItemClick(File item) {
+        AppDatabase.restore(item, callback);
         dialog.dismiss();
     }
 
     @Override
-    public void onDeleteClick(Config item) {
+    public void onDeleteClick(File item) {
         if (adapter.remove(item) == 0) dialog.dismiss();
     }
 }

@@ -13,7 +13,7 @@ import com.fongmi.android.tv.bean.Keep;
 import com.fongmi.android.tv.databinding.TvActivityKeepBinding;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
-import com.fongmi.android.tv.ui.adapter.KeepAdapter;
+import com.fongmi.android.tv.ui.adapter.TvKeepAdapter;
 import com.fongmi.android.tv.ui.base.BaseActivity;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.utils.Notify;
@@ -21,10 +21,10 @@ import com.fongmi.android.tv.utils.Notify;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
-public class TvKeepActivity extends BaseActivity implements KeepAdapter.OnClickListener {
+public class TvKeepActivity extends BaseActivity implements TvKeepAdapter.OnClickListener {
 
     private TvActivityKeepBinding mBinding;
-    private KeepAdapter mAdapter;
+    private TvKeepAdapter mAdapter;
 
     // 打开电视收藏页面。
     public static void start(Activity activity) {
@@ -39,14 +39,17 @@ public class TvKeepActivity extends BaseActivity implements KeepAdapter.OnClickL
 
     @Override
     protected void initView() {
+        // 配置电视列表。
         setRecyclerView();
         getKeep();
     }
 
+    // 配置电视列表。
     private void setRecyclerView() {
         mBinding.recycler.setHasFixedSize(true);
         mBinding.recycler.setItemAnimator(null);
-        mBinding.recycler.setAdapter(mAdapter = new KeepAdapter(this));
+        // 创建电视收藏适配器。
+        mBinding.recycler.setAdapter(mAdapter = new TvKeepAdapter(this));
         // 计算电视端列表列数。
         mBinding.recycler.setLayoutManager(new GridLayoutManager(this, Product.getColumn()));
         // 计算电视端列表列数。

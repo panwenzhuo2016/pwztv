@@ -16,13 +16,14 @@ import com.fongmi.android.tv.databinding.TvAdapterSiteBinding;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SiteAdapter extends RecyclerView.Adapter<SiteAdapter.ViewHolder> {
+public class TvSiteAdapter extends RecyclerView.Adapter<TvSiteAdapter.ViewHolder> {
 
     private final OnClickListener listener;
     private final List<Site> mItems;
     private int type;
 
-    public SiteAdapter(OnClickListener listener) {
+    // 创建电视站点适配器。
+    public TvSiteAdapter(OnClickListener listener) {
         this.listener = listener;
         this.mItems = new ArrayList<>();
         this.addAll();

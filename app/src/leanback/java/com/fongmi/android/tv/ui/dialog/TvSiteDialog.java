@@ -15,15 +15,15 @@ import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.TvDialogSiteBinding;
 import com.fongmi.android.tv.impl.SiteCallback;
-import com.fongmi.android.tv.ui.adapter.SiteAdapter;
+import com.fongmi.android.tv.ui.adapter.TvSiteAdapter;
 import com.fongmi.android.tv.ui.custom.SpaceItemDecoration;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-public class SiteDialog implements SiteAdapter.OnClickListener {
+public class TvSiteDialog implements TvSiteAdapter.OnClickListener {
 
     private final TvDialogSiteBinding binding;
-    private final SiteAdapter adapter;
+    private final TvSiteAdapter adapter;
     private final AlertDialog dialog;
     private final int GRID_COUNT = 10;
 
@@ -31,25 +31,29 @@ public class SiteDialog implements SiteAdapter.OnClickListener {
     private SiteCallback callback;
     private int type;
 
-    public static SiteDialog create(Activity activity) {
+    // 创建电视端弹窗。
+    public static TvSiteDialog create(Activity activity) {
         // 创建电视端弹窗。
-        return new SiteDialog(activity);
+        return new TvSiteDialog(activity);
     }
 
     // 创建电视端弹窗。
-    public SiteDialog(Activity activity) {
-        this.adapter = new SiteAdapter(this);
+    public TvSiteDialog(Activity activity) {
+        // 创建电视站点适配器。
+        this.adapter = new TvSiteAdapter(this);
         this.binding = TvDialogSiteBinding.inflate(LayoutInflater.from(activity));
         this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
         if (activity instanceof SiteCallback) this.callback = (SiteCallback) activity;
     }
 
-    public SiteDialog search() {
+    // 启用电视站点搜索。
+    public TvSiteDialog search() {
         type = 1;
         return this;
     }
 
-    public SiteDialog action() {
+    // 启用电视弹窗操作模式。
+    public TvSiteDialog action() {
         binding.action.setVisibility(View.VISIBLE);
         return this;
     }

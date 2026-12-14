@@ -11,7 +11,7 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.BuildConfig;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Setting;
-import com.fongmi.android.tv.Updater;
+import com.fongmi.android.tv.TvUpdater;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.config.WallConfig;
@@ -27,12 +27,12 @@ import com.fongmi.android.tv.impl.DohCallback;
 import com.fongmi.android.tv.impl.LiveCallback;
 import com.fongmi.android.tv.impl.SiteCallback;
 import com.fongmi.android.tv.ui.base.BaseActivity;
-import com.fongmi.android.tv.ui.dialog.ConfigDialog;
+import com.fongmi.android.tv.ui.dialog.TvConfigDialog;
 import com.fongmi.android.tv.ui.dialog.DohDialog;
-import com.fongmi.android.tv.ui.dialog.HistoryDialog;
-import com.fongmi.android.tv.ui.dialog.LiveDialog;
-import com.fongmi.android.tv.ui.dialog.RestoreDialog;
-import com.fongmi.android.tv.ui.dialog.SiteDialog;
+import com.fongmi.android.tv.ui.dialog.TvHistoryDialog;
+import com.fongmi.android.tv.ui.dialog.TvLiveDialog;
+import com.fongmi.android.tv.ui.dialog.TvRestoreDialog;
+import com.fongmi.android.tv.ui.dialog.TvSiteDialog;
 import com.fongmi.android.tv.utils.FileChooser;
 import com.fongmi.android.tv.utils.FileUtil;
 import com.fongmi.android.tv.utils.Notify;
@@ -105,26 +105,47 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
 
     @Override
     protected void initEvent() {
+        // 打开点播配置。
         mBinding.vod.setOnClickListener(this::onVod);
         mBinding.doh.setOnClickListener(this::setDoh);
+        // 打开直播配置。
         mBinding.live.setOnClickListener(this::onLive);
+        // 打开壁纸配置。
         mBinding.wall.setOnClickListener(this::onWall);
         mBinding.size.setOnClickListener(this::setSize);
         mBinding.cache.setOnClickListener(this::onCache);
         mBinding.backup.setOnClickListener(this::onBackup);
         mBinding.player.setOnClickListener(this::onPlayer);
+        // 打开电视备份恢复。
         mBinding.restore.setOnClickListener(this::onRestore);
+        // 检查电视端更新。
         mBinding.version.setOnClickListener(this::onVersion);
+        // 打开点播配置。
+        // 编辑点播配置。
         mBinding.vod.setOnLongClickListener(this::onVodEdit);
+        // 打开点播配置。
+        // 选择点播站点。
         mBinding.vodHome.setOnClickListener(this::onVodHome);
+        // 打开直播配置。
+        // 编辑直播配置。
         mBinding.live.setOnLongClickListener(this::onLiveEdit);
+        // 打开直播配置。
+        // 选择直播源。
         mBinding.liveHome.setOnClickListener(this::onLiveHome);
+        // 打开壁纸配置。
+        // 编辑壁纸配置。
         mBinding.wall.setOnLongClickListener(this::onWallEdit);
         mBinding.incognito.setOnClickListener(this::setIncognito);
+        // 打开点播配置。
+        // 查看点播配置历史。
         mBinding.vodHistory.setOnClickListener(this::onVodHistory);
+        // 打开直播配置。
+        // 查看直播配置历史。
         mBinding.liveHistory.setOnClickListener(this::onLiveHistory);
         mBinding.wallDefault.setOnClickListener(this::setWallDefault);
         mBinding.wallRefresh.setOnClickListener(this::setWallRefresh);
+        // 打开壁纸配置。
+        // 查看壁纸配置历史。
         mBinding.wallRefresh.setOnLongClickListener(this::onWallHistory);
     }
 
@@ -197,55 +218,97 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
         LiveConfig.get().setHome(item);
     }
 
+    // 打开点播配置。
     private void onVod(View view) {
-        ConfigDialog.create(this).launcher(launcher).type(type = 0).show();
+        // 创建电视端弹窗。
+        // 设置电视文件选择器。
+        // 设置电视端配置类型。
+        TvConfigDialog.create(this).launcher(launcher).type(type = 0).show();
     }
 
+    // 打开直播配置。
     private void onLive(View view) {
-        ConfigDialog.create(this).launcher(launcher).type(type = 1).show();
+        // 创建电视端弹窗。
+        // 设置电视文件选择器。
+        // 设置电视端配置类型。
+        TvConfigDialog.create(this).launcher(launcher).type(type = 1).show();
     }
 
+    // 打开壁纸配置。
     private void onWall(View view) {
-        ConfigDialog.create(this).launcher(launcher).type(type = 2).show();
+        // 创建电视端弹窗。
+        // 设置电视文件选择器。
+        // 设置电视端配置类型。
+        TvConfigDialog.create(this).launcher(launcher).type(type = 2).show();
     }
 
+    // 编辑点播配置。
     private boolean onVodEdit(View view) {
-        ConfigDialog.create(this).launcher(launcher).type(type = 0).edit().show();
+        // 创建电视端弹窗。
+        // 启用电视配置编辑。
+        // 设置电视文件选择器。
+        // 设置电视端配置类型。
+        TvConfigDialog.create(this).launcher(launcher).type(type = 0).edit().show();
         return true;
     }
 
+    // 编辑直播配置。
     private boolean onLiveEdit(View view) {
-        ConfigDialog.create(this).launcher(launcher).type(type = 1).edit().show();
+        // 创建电视端弹窗。
+        // 启用电视配置编辑。
+        // 设置电视文件选择器。
+        // 设置电视端配置类型。
+        TvConfigDialog.create(this).launcher(launcher).type(type = 1).edit().show();
         return true;
     }
 
+    // 编辑壁纸配置。
     private boolean onWallEdit(View view) {
-        ConfigDialog.create(this).launcher(launcher).type(type = 2).edit().show();
+        // 创建电视端弹窗。
+        // 启用电视配置编辑。
+        // 设置电视文件选择器。
+        // 设置电视端配置类型。
+        TvConfigDialog.create(this).launcher(launcher).type(type = 2).edit().show();
         return true;
     }
 
+    // 选择点播站点。
     private void onVodHome(View view) {
-        SiteDialog.create(this).action().show();
+        // 创建电视端弹窗。
+        // 启用电视弹窗操作模式。
+        TvSiteDialog.create(this).action().show();
     }
 
+    // 选择直播源。
     private void onLiveHome(View view) {
-        LiveDialog.create(this).action().show();
+        // 创建电视端弹窗。
+        // 启用电视弹窗操作模式。
+        TvLiveDialog.create(this).action().show();
     }
 
+    // 查看点播配置历史。
     private void onVodHistory(View view) {
-        HistoryDialog.create(this).type(type = 0).show();
+        // 创建电视端弹窗。
+        // 设置电视端配置类型。
+        TvHistoryDialog.create(this).type(type = 0).show();
     }
 
+    // 查看直播配置历史。
     private void onLiveHistory(View view) {
-        HistoryDialog.create(this).type(type = 1).show();
+        // 创建电视端弹窗。
+        // 设置电视端配置类型。
+        TvHistoryDialog.create(this).type(type = 1).show();
     }
 
     private void onPlayer(View view) {
         SettingPlayerActivity.start(this);
     }
 
+    // 检查电视端更新。
     private void onVersion(View view) {
-        Updater.create().force().start(this);
+        // 创建电视更新工具。
+        // 启用强制更新检查。
+        TvUpdater.create().force().start(this);
     }
 
     private void setWallDefault(View view) {
@@ -258,8 +321,11 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
         WallConfig.get().load(getCallback(2));
     }
 
+    // 查看壁纸配置历史。
     private boolean onWallHistory(View view) {
-        HistoryDialog.create(this).type(type = 2).show();
+        // 创建电视端弹窗。
+        // 设置电视端配置类型。
+        TvHistoryDialog.create(this).type(type = 2).show();
         return true;
     }
 
@@ -309,8 +375,10 @@ public class SettingActivity extends BaseActivity implements ConfigCallback, Sit
         }));
     }
 
+    // 打开电视备份恢复。
     private void onRestore(View view) {
-        PermissionUtil.requestFile(this, allGranted -> RestoreDialog.create(getActivity()).show(new Callback() {
+        // 创建电视端弹窗。
+        PermissionUtil.requestFile(this, allGranted -> TvRestoreDialog.create(getActivity()).show(new Callback() {
             @Override
             public void success() {
                 Notify.show(R.string.restore_success);

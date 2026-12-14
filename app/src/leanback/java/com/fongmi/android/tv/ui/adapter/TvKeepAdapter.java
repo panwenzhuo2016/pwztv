@@ -13,13 +13,14 @@ import com.fongmi.android.tv.databinding.TvAdapterVodBinding;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.ResUtil;
 
-public class KeepAdapter extends BaseDiffAdapter<Keep, KeepAdapter.ViewHolder> {
+public class TvKeepAdapter extends BaseDiffAdapter<Keep, TvKeepAdapter.ViewHolder> {
 
     private final OnClickListener listener;
     private int width, height;
     private boolean delete;
 
-    public KeepAdapter(OnClickListener listener) {
+    // 创建电视收藏适配器。
+    public TvKeepAdapter(OnClickListener listener) {
         this.listener = listener;
         setLayoutSize();
     }
