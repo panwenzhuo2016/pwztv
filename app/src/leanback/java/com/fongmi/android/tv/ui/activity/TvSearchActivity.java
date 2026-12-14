@@ -37,14 +37,15 @@ import java.util.Map;
 import okhttp3.Call;
 import okhttp3.Response;
 
-public class SearchActivity extends BaseActivity implements WordAdapter.OnClickListener, RecordAdapter.OnClickListener, CustomKeyboard.Callback {
+public class TvSearchActivity extends BaseActivity implements WordAdapter.OnClickListener, RecordAdapter.OnClickListener, CustomKeyboard.Callback {
 
     private TvActivitySearchBinding mBinding;
     private RecordAdapter mRecordAdapter;
     private WordAdapter mWordAdapter;
 
+    // 打开电视搜索页面。
     public static void start(Activity activity) {
-        activity.startActivity(new Intent(activity, SearchActivity.class));
+        activity.startActivity(new Intent(activity, TvSearchActivity.class));
     }
 
     // 创建页面布局绑定。

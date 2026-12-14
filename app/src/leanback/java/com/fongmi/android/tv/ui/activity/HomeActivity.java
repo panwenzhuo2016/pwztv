@@ -391,10 +391,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
                 LiveActivity.start(this);
                 break;
             case R.string.home_search:
-                SearchActivity.start(this);
+                // 打开电视搜索页面。
+                TvSearchActivity.start(this);
                 break;
             case R.string.home_keep:
-                KeepActivity.start(this);
+                // 打开电视收藏页面。
+                TvKeepActivity.start(this);
                 break;
             case R.string.home_push:
                 PushActivity.start(this);

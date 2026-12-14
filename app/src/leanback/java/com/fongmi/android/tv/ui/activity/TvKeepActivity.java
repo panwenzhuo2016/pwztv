@@ -21,13 +21,14 @@ import com.fongmi.android.tv.utils.Notify;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.ThreadMode;
 
-public class KeepActivity extends BaseActivity implements KeepAdapter.OnClickListener {
+public class TvKeepActivity extends BaseActivity implements KeepAdapter.OnClickListener {
 
     private TvActivityKeepBinding mBinding;
     private KeepAdapter mAdapter;
 
+    // 打开电视收藏页面。
     public static void start(Activity activity) {
-        activity.startActivity(new Intent(activity, KeepActivity.class));
+        activity.startActivity(new Intent(activity, TvKeepActivity.class));
     }
 
     // 创建页面布局绑定。
