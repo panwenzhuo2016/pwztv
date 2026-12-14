@@ -10,6 +10,7 @@ import androidx.core.os.BundleCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.viewbinding.ViewBinding;
 
@@ -28,6 +29,7 @@ import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.ui.activity.SearchActivity;
 import com.fongmi.android.tv.ui.activity.VideoActivity;
 import com.fongmi.android.tv.ui.adapter.VodAdapter;
+import com.fongmi.android.tv.ui.adapter.HomeHeroAdapter;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomScroller;
 import com.fongmi.android.tv.ui.custom.HomeRefresh;
@@ -48,6 +50,8 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private CustomScroller mScroller;
     private SiteViewModel mViewModel;
     private VodAdapter mAdapter;
+    // 为首页推荐卡复用影片点击操作。
+    private final HomeHeroAdapter mHero = new HomeHeroAdapter(this);
 
     public static TypeFragment newInstance(String key, String typeId, Style style, HashMap<String, String> extend, boolean folder, int y) {
         Bundle args = new Bundle();
@@ -128,17 +132,32 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private void setRecyclerView() {
         mBinding.recycler.setTranslationY(-ResUtil.dp2px(getY()));
         mBinding.recycler.setHasFixedSize(true);
-        // 兼容各安卓版本安全读取页面样式。
+        // 配置首页推荐卡及影片列表布局。
         setStyle(getStyle());
     }
 
+    // 配置首页推荐卡及影片列表布局。
     private void setStyle(Style style) {
-        mBinding.recycler.setAdapter(mAdapter = new VodAdapter(this, style, Product.getSpec(requireActivity(), style)));
-        mBinding.recycler.setLayoutManager(style.isList() ? new LinearLayoutManager(requireActivity()) : new GridLayoutManager(getContext(), Product.getColumn(requireActivity(), style)));
+        mAdapter = new VodAdapter(this, style, Product.getSpec(requireActivity(), style));
+        mBinding.recycler.setAdapter(isHome() ? new ConcatAdapter(mHero, mAdapter) : mAdapter);
+        if (style.isList()) {
+            mBinding.recycler.setLayoutManager(new LinearLayoutManager(requireActivity()));
+        } else {
+            GridLayoutManager grid = new GridLayoutManager(getContext(), Product.getColumn(requireActivity(), style));
+            grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+                // 首页推荐卡占满网格宽度。
+                @Override public int getSpanSize(int position) {
+                    // 返回可展示的推荐卡数量。
+                    return isHome() && mHero.getItemCount() > 0 && position == 0 ? grid.getSpanCount() : 1;
+                }
+            });
+            mBinding.recycler.setLayoutManager(grid);
+        }
     }
 
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
+        // 刷新影片内容及首页推荐卡。
         mViewModel.result.observe(getViewLifecycleOwner(), this::setAdapter);
         mViewModel.action.observe(getViewLifecycleOwner(), result -> Notify.show(result.getMsg()));
     }
@@ -159,6 +178,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         mScroller.reset();
         mAdapter.clear(() -> {
             if (!mBinding.swipeLayout.isRefreshing()) mBinding.progressLayout.showProgress();
+            // 刷新影片内容及首页推荐卡。
             if (isHome()) setAdapter(getParent().getResult());
             else getVideo(getTypeId(), "1");
         });
@@ -168,7 +188,10 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
         mViewModel.categoryContent(getKey(), typeId, page, true, mExtends);
     }
 
+    // 刷新影片内容及首页推荐卡。
     private void setAdapter(Result result) {
+        // 根据首页影片更新推荐卡。
+        if (isHome()) mHero.show(result.getList());
         boolean first = mScroller.first();
         int size = result.getList().size();
         mBinding.progressLayout.showContent(first, size);
@@ -180,6 +203,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
     private void addVideo(Result result) {
         // 兼容各安卓版本安全读取页面样式。
         Style style = result.getVod().getStyle(getStyle());
+        // 配置首页推荐卡及影片列表布局。
         if (!style.equals(mAdapter.getStyle())) setStyle(style);
         mAdapter.addAll(result.getList(), this::checkMore);
     }

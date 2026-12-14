@@ -22,6 +22,9 @@
 
     <!-- Vod -->
     <string name="vod_home">Home</string>
+    <string name="home_featured">FEATURED</string>
+    <string name="home_view_details">View details</string>
+    <string name="home_more_videos">More to explore</string>
 
     <!-- Detail -->
     <string name="detail_flag">Flag</string>
