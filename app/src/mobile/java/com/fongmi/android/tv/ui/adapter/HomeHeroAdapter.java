@@ -53,14 +53,15 @@ public final class HomeHeroAdapter extends RecyclerView.Adapter<HomeHeroAdapter.
     // 展示影片封面与详情入口。
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         Vod video = item;
-        holder.binding.title.setText(video.getName());
+        String name = video.getName();
+        holder.binding.title.setText(name);
         String year = video.getYear(), remark = video.getRemarks();
         String subtitle = year.isEmpty() ? remark : remark.isEmpty() ? year : year + "  ·  " + remark;
         holder.binding.subtitle.setText(subtitle);
         holder.binding.subtitle.setVisibility(subtitle.isEmpty() ? View.GONE : View.VISIBLE);
         holder.binding.card.setOnClickListener(view -> listener.onItemClick(video));
         // 加载封面并允许失败后重新请求。
-        ImgUtil.load(video.getName(), video.getPic(), holder.binding.image);
+        ImgUtil.load(name, video.getPic(), holder.binding.image);
     }
 
     // 回收推荐卡时停止封面加载。

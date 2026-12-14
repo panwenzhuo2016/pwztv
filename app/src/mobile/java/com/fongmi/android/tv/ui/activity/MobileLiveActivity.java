@@ -1132,26 +1132,6 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         else fetch();
     }
 
-    // 手动轮换时避开用户标记的错误内容线路。
-    private void nextLine(boolean show) {
-        if (mChannel == null || mChannel.isOnly()) return;
-        // 获取设备共享的直播线路标记。
-        LiveLineStore store = LiveLineStore.get();
-        // 有限选择未被标记且符合条件的备用线路。
-        int next = store.next(mChannel.getUrls(), mChannel.getLine(), url -> true);
-        if (next < 0) return;
-        mChannel.setLine(next);
-        // 成功播放或切换目标后清除旧重试。
-        mRetry.cancel();
-        // 用户继续播放时恢复等待中的重试。
-        mRetry.resume();
-        mFailedLines.clear();
-        if (show) showInfo();
-        else setInfo();
-        // 播放前避开用户标记并处理线路耗尽。
-        fetch();
-    }
-
     // 用户暂停时停止自动请求并保留继续播放入口。
     private void onPaused() {
         // 用户暂停时保留恢复入口但不发起请求。

@@ -39,6 +39,7 @@ import com.fongmi.android.tv.utils.StringMap;
 
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.List;
 
 public class TypeFragment extends BaseFragment implements CustomScroller.Callback, VodAdapter.OnClickListener, SwipeRefreshLayout.OnRefreshListener {
 
@@ -190,10 +191,11 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
 
     // 刷新影片内容及首页推荐卡。
     private void setAdapter(Result result) {
+        List<Vod> videos = result.getList();
         // 根据首页影片更新推荐卡。
-        if (isHome()) mHero.show(result.getList());
+        if (isHome()) mHero.show(videos);
         boolean first = mScroller.first();
-        int size = result.getList().size();
+        int size = videos.size();
         mBinding.progressLayout.showContent(first, size);
         mBinding.swipeLayout.setRefreshing(false);
         mScroller.endLoading(result);

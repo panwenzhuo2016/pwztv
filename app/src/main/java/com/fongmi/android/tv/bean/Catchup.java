@@ -91,10 +91,6 @@ public class Catchup {
         return getSource().isEmpty();
     }
 
-    private boolean isAppend() {
-        return getType().equals("append");
-    }
-
     private boolean isDefault() {
         return getType().equals("default");
     }
