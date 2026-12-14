@@ -516,6 +516,7 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
     private void showProgress() {
         mBinding.progress.getRoot().setVisibility(View.VISIBLE);
         App.post(mR2, 0);
+        // 隐藏直播播放器错误提示。
         hideError();
     }
 
@@ -527,7 +528,7 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
 
     // 显示播放器异常并记录屏幕错误详情。
     private void showError(String text) {
-        // 显示当前错误并记录其原始异常。
+        // 隐藏可自动恢复的提示并保留其他屏幕错误。
         showError(text, null);
     }
 
@@ -538,16 +539,17 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
             scheduleRetry();
             return;
         }
-        mBinding.widget.error.setVisibility(View.VISIBLE);
-        mBinding.widget.error.setText(text);
+        mBinding.widget.common.error.setVisibility(View.VISIBLE);
+        mBinding.widget.common.error.setText(text);
         // 优先记录事件原始异常并兼容插件文字匹配。
         DiagnosticLog.visible("live-screen", text, true, error);
         hideProgress();
     }
 
+    // 隐藏直播播放器错误提示。
     private void hideError() {
-        mBinding.widget.error.setVisibility(View.GONE);
-        mBinding.widget.error.setText("");
+        mBinding.widget.common.error.setVisibility(View.GONE);
+        mBinding.widget.common.error.setText("");
     }
 
     private void showControl() {
@@ -1201,37 +1203,41 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
     public void onCasted() {
     }
 
+    // 显示倍速提示并临时调整速度。
     @Override
     public void onSpeedUp() {
         if (mPlayers.isLive()) return;
         if (!mPlayers.isPlaying()) return;
-        mBinding.widget.speed.setVisibility(View.VISIBLE);
-        mBinding.widget.speed.startAnimation(ResUtil.getAnim(R.anim.forward));
+        mBinding.widget.common.speed.setVisibility(View.VISIBLE);
+        mBinding.widget.common.speed.startAnimation(ResUtil.getAnim(R.anim.forward));
         mBinding.control.action.speed.setText(mPlayers.setSpeed(Setting.getSpeed()));
     }
 
+    // 清除倍速提示并恢复正常速度。
     @Override
     public void onSpeedEnd() {
-        mBinding.widget.speed.clearAnimation();
+        mBinding.widget.common.speed.clearAnimation();
         mBinding.control.action.speed.setText(mPlayers.setSpeed(1.0f));
     }
 
+    // 显示亮度进度及对应图标。
     @Override
     public void onBright(int progress) {
-        mBinding.widget.bright.setVisibility(View.VISIBLE);
-        mBinding.widget.brightProgress.setProgress(progress);
-        if (progress < 35) mBinding.widget.brightIcon.setImageResource(R.drawable.ic_widget_bright_low);
-        else if (progress < 70) mBinding.widget.brightIcon.setImageResource(R.drawable.ic_widget_bright_medium);
-        else mBinding.widget.brightIcon.setImageResource(R.drawable.ic_widget_bright_high);
+        mBinding.widget.common.bright.setVisibility(View.VISIBLE);
+        mBinding.widget.common.brightProgress.setProgress(progress);
+        if (progress < 35) mBinding.widget.common.brightIcon.setImageResource(R.drawable.ic_widget_bright_low);
+        else if (progress < 70) mBinding.widget.common.brightIcon.setImageResource(R.drawable.ic_widget_bright_medium);
+        else mBinding.widget.common.brightIcon.setImageResource(R.drawable.ic_widget_bright_high);
     }
 
+    // 显示音量进度及对应图标。
     @Override
     public void onVolume(int progress) {
-        mBinding.widget.volume.setVisibility(View.VISIBLE);
-        mBinding.widget.volumeProgress.setProgress(progress);
-        if (progress < 35) mBinding.widget.volumeIcon.setImageResource(R.drawable.ic_widget_volume_low);
-        else if (progress < 70) mBinding.widget.volumeIcon.setImageResource(R.drawable.ic_widget_volume_medium);
-        else mBinding.widget.volumeIcon.setImageResource(R.drawable.ic_widget_volume_high);
+        mBinding.widget.common.volume.setVisibility(View.VISIBLE);
+        mBinding.widget.common.volumeProgress.setProgress(progress);
+        if (progress < 35) mBinding.widget.common.volumeIcon.setImageResource(R.drawable.ic_widget_volume_low);
+        else if (progress < 70) mBinding.widget.common.volumeIcon.setImageResource(R.drawable.ic_widget_volume_medium);
+        else mBinding.widget.common.volumeIcon.setImageResource(R.drawable.ic_widget_volume_high);
     }
 
     @Override
@@ -1246,12 +1252,13 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         else nextChannel();
     }
 
+    // 显示手势快进或快退位置。
     @Override
     public void onSeeking(long time) {
         if (mPlayers.isLive()) return;
-        mBinding.widget.action.setImageResource(time > 0 ? R.drawable.ic_widget_forward : R.drawable.ic_widget_rewind);
-        mBinding.widget.time.setText(mPlayers.getPositionTime(time));
-        mBinding.widget.seek.setVisibility(View.VISIBLE);
+        mBinding.widget.common.action.setImageResource(time > 0 ? R.drawable.ic_widget_forward : R.drawable.ic_widget_rewind);
+        mBinding.widget.common.time.setText(mPlayers.getPositionTime(time));
+        mBinding.widget.common.seek.setVisibility(View.VISIBLE);
         hideProgress();
     }
 
@@ -1275,12 +1282,13 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         else showControl();
     }
 
+    // 手势结束后隐藏临时提示。
     @Override
     public void onTouchEnd() {
-        mBinding.widget.seek.setVisibility(View.GONE);
-        mBinding.widget.speed.setVisibility(View.GONE);
-        mBinding.widget.bright.setVisibility(View.GONE);
-        mBinding.widget.volume.setVisibility(View.GONE);
+        mBinding.widget.common.seek.setVisibility(View.GONE);
+        mBinding.widget.common.speed.setVisibility(View.GONE);
+        mBinding.widget.common.bright.setVisibility(View.GONE);
+        mBinding.widget.common.volume.setVisibility(View.GONE);
     }
 
     @Override

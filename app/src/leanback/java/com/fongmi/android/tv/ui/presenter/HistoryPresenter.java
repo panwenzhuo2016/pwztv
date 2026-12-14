@@ -10,11 +10,11 @@ import androidx.leanback.widget.Presenter;
 import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.bean.History;
+import com.fongmi.android.tv.bean.Style;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.databinding.TvAdapterVodBinding;
 import com.fongmi.android.tv.utils.ImgUtil;
-import com.fongmi.android.tv.utils.ResUtil;
 
 public class HistoryPresenter extends Presenter {
 
@@ -24,6 +24,7 @@ public class HistoryPresenter extends Presenter {
 
     public HistoryPresenter(OnClickListener listener) {
         this.listener = listener;
+        // 使用统一规则计算电视海报尺寸。
         setLayoutSize();
     }
 
@@ -36,13 +37,12 @@ public class HistoryPresenter extends Presenter {
         boolean onLongClick();
     }
 
+    // 使用统一规则计算电视海报尺寸。
     private void setLayoutSize() {
-        // 计算电视端列表列数。
-        int space = ResUtil.dp2px(48) + ResUtil.dp2px(16 * (Product.getColumn() - 1));
-        int base = ResUtil.getScreenWidth() - space;
-        // 计算电视端列表列数。
-        width = base / Product.getColumn();
-        height = (int) (width / 0.75f);
+        // 计算电视端视频卡片尺寸。
+        int[] size = Product.getSpec(Style.rect());
+        width = size[0];
+        height = size[1];
     }
 
     public boolean isDelete() {

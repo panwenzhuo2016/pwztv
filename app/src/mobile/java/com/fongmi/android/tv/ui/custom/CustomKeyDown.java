@@ -54,7 +54,9 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
     }
 
     public boolean onTouchEvent(MotionEvent e) {
+        // 手势结束后隐藏临时提示。
         if (e.getAction() == MotionEvent.ACTION_UP) listener.onTouchEnd();
+        // 清除倍速提示并恢复正常速度。
         if (changeSpeed && e.getAction() == MotionEvent.ACTION_UP) listener.onSpeedEnd();
         if (changeTime && e.getAction() == MotionEvent.ACTION_UP) listener.onSeekEnd(time);
         return e.getPointerCount() == 2 ? scaleDetector.onTouchEvent(e) : detector.onTouchEvent(e);
@@ -111,6 +113,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
     @Override
     public void onLongPress(@NonNull MotionEvent e) {
         if (isMultiple(e) || isEdge(e) || changeScale || lock) return;
+        // 显示倍速提示并临时调整速度。
         listener.onSpeedUp();
         changeSpeed = true;
     }
@@ -121,6 +124,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         float deltaX = e2.getX() - e1.getX();
         float deltaY = e1.getY() - e2.getY();
         if (touch) checkFunc(distanceX, distanceY, e2);
+        // 显示手势快进或快退位置。
         if (changeTime) listener.onSeeking(time = (long) (deltaX * 50));
         if (changeBright) setBright(deltaY);
         if (changeVolume) setVolume(deltaY);
@@ -179,6 +183,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
         attributes.screenBrightness = brightness;
         activity.getWindow().setAttributes(attributes);
+        // 显示亮度进度及对应图标。
         listener.onBright((int) (brightness * 100));
     }
 
@@ -190,6 +195,7 @@ public class CustomKeyDown extends GestureDetector.SimpleOnGestureListener imple
         if (index > maxVolume) index = maxVolume;
         if (index < 0) index = 0;
         manager.setStreamVolume(AudioManager.STREAM_MUSIC, (int) index, 0);
+        // 显示音量进度及对应图标。
         listener.onVolume((int) (index / maxVolume * 100.0f));
     }
 
