@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 
 import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.databinding.TvAdapterVodRectBinding;
 import com.fongmi.android.tv.ui.base.TvBaseVodHolder;
 import com.fongmi.android.tv.ui.presenter.VodPresenter;
@@ -33,7 +34,8 @@ public class TvVodRectHolder extends TvBaseVodHolder {
     public void initView(Vod item) {
         binding.name.setText(item.getName());
         binding.year.setText(item.getYear());
-        binding.site.setText(item.getSiteName());
+        // 在来源名称后显示本机样本评分。
+        binding.site.setText(SourceRating.label(item.getSite()));
         binding.remark.setText(item.getRemarks());
         binding.site.setVisibility(item.getSiteVisible());
         binding.year.setVisibility(item.getYearVisible());

@@ -26,6 +26,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.TvUpdater;
 import com.fongmi.android.tv.api.config.LiveConfig;
 import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.api.config.WallConfig;
 import com.fongmi.android.tv.bean.Cache;
 import com.fongmi.android.tv.bean.Config;
@@ -195,7 +196,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     }
 
     private void setTitle() {
-        List<String> items = Arrays.asList(getHome().getName(), getConfig().getName(), getString(R.string.app_name));
+        // 在来源名称后显示本机样本评分。
+        List<String> items = Arrays.asList(SourceRating.label(getHome()), getConfig().getName(), getString(R.string.app_name));
         Optional<String> optional = items.stream().filter(s -> !TextUtils.isEmpty(s)).findFirst();
         optional.ifPresent(s -> mBinding.title.setText(s));
     }

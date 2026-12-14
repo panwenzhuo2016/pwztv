@@ -6,6 +6,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.source.LiveLineStore;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Channel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -27,6 +28,8 @@ public final class LiveLineDialog {
             String[] parts = routes.get(i).split("\\$", 2);
             String name = parts.length > 1 && !parts[1].isEmpty() ? parts[1] : activity.getString(R.string.live_line, i + 1);
             labels[i] = activity.getString(R.string.live_line_source, name, i + 1, routes.size());
+            // 为线路名称追加本机评分。
+            labels[i] = SourceRating.lineLabel(labels[i], routes.get(i));
             // 查询地址是否被用户标记为内容不符。
             if (store.isBlocked(routes.get(i))) labels[i] += activity.getString(R.string.live_line_rejected);
         }
@@ -42,7 +45,8 @@ public final class LiveLineDialog {
                     // 保存或解除内容不符标记并立即持久化。
                     store.setBlocked(routes.get(current), true);
                     // 有限选择未被标记且符合条件的备用线路。
-                    selected.accept(store.next(routes, current, url -> true));
+                    // 选择可用的最高评分线路并保持同分顺序。
+                    selected.accept(store.best(routes, current, url -> true));
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();

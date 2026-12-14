@@ -101,7 +101,7 @@ public class TvSiteDialog implements TvSiteAdapter.OnClickListener {
         if (decoration != null) binding.recycler.removeItemDecoration(decoration);
         binding.recycler.addItemDecoration(decoration = new SpaceItemDecoration(getCount(), 16));
         binding.recycler.setLayoutManager(new GridLayoutManager(dialog.getContext(), getCount()));
-        if (!binding.mode.hasFocus()) binding.recycler.post(() -> binding.recycler.scrollToPosition(VodConfig.getHomeIndex()));
+        if (!binding.mode.hasFocus()) binding.recycler.post(() -> binding.recycler.scrollToPosition(Math.max(0, adapter.getItems().indexOf(VodConfig.get().getHome()))));
     }
 
     private void setDialog() {

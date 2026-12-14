@@ -10,6 +10,8 @@ import androidx.leanback.widget.Presenter;
 import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.Product;
 import com.fongmi.android.tv.bean.History;
+import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.databinding.TvAdapterVodBinding;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -77,7 +79,8 @@ public class HistoryPresenter extends Presenter {
         ViewHolder holder = (ViewHolder) viewHolder;
         setClickListener(holder.view, item);
         holder.binding.name.setText(item.getVodName());
-        holder.binding.site.setText(item.getSiteName());
+        // 为历史来源名称追加当前可查到的评分。
+        holder.binding.site.setText(SourceRating.label(item.getSiteName(), VodConfig.get().getSite(item.getSiteKey())));
         holder.binding.remark.setText(item.getVodRemarks());
         holder.binding.site.setVisibility(item.getSiteVisible());
         holder.binding.delete.setVisibility(!delete ? View.GONE : View.VISIBLE);

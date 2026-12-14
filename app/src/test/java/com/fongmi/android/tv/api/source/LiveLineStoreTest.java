@@ -1,16 +1,21 @@
 package com.fongmi.android.tv.api.source;
 
 import android.view.View;
+import android.content.SharedPreferences;
 
 import com.fongmi.android.tv.bean.Channel;
+import com.github.catvod.utils.Prefers;
 
 import org.junit.Test;
+import org.mockito.MockedStatic;
 
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 public class LiveLineStoreTest {
 
@@ -20,8 +25,13 @@ public class LiveLineStoreTest {
         channel.setUrls(List.of("https://example.org/live.m3u8$Domestic backup"));
         // 单线路也保留标记与恢复入口。
         assertEquals(View.VISIBLE, channel.getLineVisible());
-        // 单线路也显示来源名称或线路编号。
-        assertEquals("Domestic backup", channel.getLineText());
+        try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class)) {
+            SharedPreferences prefs = mock(SharedPreferences.class);
+            when(prefs.getInt(anyString(), anyInt())).thenReturn(0);
+            preferences.when(Prefers::getPrefers).thenReturn(prefs);
+            // 单线路也显示来源名称或线路编号。
+            assertEquals("Domestic backup [--]", channel.getLineText());
+        }
         channel.setUrls(List.of());
         // 单线路也保留标记与恢复入口。
         assertEquals(View.GONE, channel.getLineVisible());

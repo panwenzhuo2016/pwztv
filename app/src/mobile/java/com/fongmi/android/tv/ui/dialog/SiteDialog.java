@@ -71,7 +71,7 @@ public class SiteDialog implements SiteAdapter.OnClickListener {
         binding.recycler.setItemAnimator(null);
         binding.recycler.setHasFixedSize(true);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 8));
-        binding.recycler.post(() -> binding.recycler.scrollToPosition(VodConfig.getHomeIndex()));
+        binding.recycler.post(() -> binding.recycler.scrollToPosition(Math.max(0, adapter.getItems().indexOf(VodConfig.get().getHome()))));
     }
 
     private void setDialog() {

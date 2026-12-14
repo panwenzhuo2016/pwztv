@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.databinding.TvAdapterSiteBinding;
 
@@ -47,8 +48,10 @@ public class TvSiteAdapter extends RecyclerView.Adapter<TvSiteAdapter.ViewHolder
         setEnable(type == 3);
     }
 
+    // 按评分添加可见的点播来源。
     private void addAll() {
-        for (Site site : VodConfig.get().getSites()) if (!site.isHide()) mItems.add(site);
+        // 按评分降序排列并保留同分来源原顺序。
+        for (Site site : SourceRating.order(VodConfig.get().getSites())) if (!site.isHide()) mItems.add(site);
     }
 
     public List<Site> getItems() {
@@ -69,9 +72,11 @@ public class TvSiteAdapter extends RecyclerView.Adapter<TvSiteAdapter.ViewHolder
     }
 
     @Override
+    // 绑定点播来源名称及评分。
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Site item = mItems.get(position);
-        holder.binding.text.setText(item.getName());
+        // 在来源名称后显示本机样本评分。
+        holder.binding.text.setText(SourceRating.label(item));
         holder.binding.check.setChecked(getChecked(item));
         holder.binding.text.setSelected(item.isActivated());
         holder.binding.text.setActivated(item.isActivated());

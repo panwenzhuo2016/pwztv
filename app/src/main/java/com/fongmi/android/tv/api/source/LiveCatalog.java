@@ -5,7 +5,9 @@ import com.fongmi.android.tv.bean.Live;
 import com.github.catvod.crawler.SpiderDebug;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
@@ -28,7 +30,9 @@ public final class LiveCatalog {
                 if (!target.getUrl().startsWith("builtin://source/") || target.getUrl().equals("builtin://source/" + entry.id)) entries.add(entry);
             }
         } else {
-            for (Live source : custom.subList(0, Math.min(custom.size(), policy.maxSubscriptions))) {
+            // 按评分降序排列直播订阅且保留同分顺序。
+            List<Live> ranked = SourceRating.orderLives(custom);
+            for (Live source : ranked.subList(0, Math.min(ranked.size(), policy.maxSubscriptions))) {
                 SourceManifest.Entry entry = new SourceManifest.Entry();
                 entry.id = entry.name = source.getName();
                 entry.url = source.getUrl();
@@ -36,6 +40,11 @@ public final class LiveCatalog {
                 entries.add(entry);
             }
         }
+        Map<SourceManifest.Entry, Integer> scores = new IdentityHashMap<>();
+        // 读取直播订阅评分，未评分返回负数。
+        for (SourceManifest.Entry entry : entries) scores.put(entry, SourceRating.score(new Live(entry.name, entry.url)));
+        // 先聚合高评分订阅，保证线路数量限制优先保留高分源。
+        entries.sort((left, right) -> Integer.compare(scores.get(right), scores.get(left)));
         List<Future<String>> updates = new ArrayList<>();
         for (SourceManifest.Entry entry : entries) {
             // 去重安排订阅更新且不阻塞缓存读取。

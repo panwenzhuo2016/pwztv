@@ -24,6 +24,7 @@ import com.bumptech.glide.request.transition.Transition;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.source.SourceHealth;
 import com.fongmi.android.tv.api.source.LiveLineStore;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.ui.dialog.LiveLineDialog;
 import com.fongmi.android.tv.Constant;
 import com.fongmi.android.tv.R;
@@ -97,6 +98,7 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
     private EpgData mRetryEpg;
     private Channel mChannel;
     private final java.util.Set<String> mFailedLines = new java.util.HashSet<>();
+    private boolean mLineSuccessRecorded, mLineFailureRecorded;
     private View mOldView;
     private Group mGroup;
     private Runnable mR0;
@@ -245,6 +247,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         mViewModel.xml.observe(this, this::setEpg);
         mViewModel.epg.observeForever(mObserveEpg);
         mViewModel.live.observe(this, live -> {
+            // 为直播名称追加本机评分。
+            mBinding.control.home.setText(LiveConfig.isOnly() ? getString(R.string.live_refresh) : SourceRating.label(getHome()));
             mViewModel.getXml(live);
             setGroup(live);
             setWidth(live);
@@ -274,7 +278,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
     }
 
     private void getLive() {
-        mBinding.control.home.setText(LiveConfig.isOnly() ? getString(R.string.live_refresh) : getHome().getName());
+        // 为直播名称追加本机评分。
+        mBinding.control.home.setText(LiveConfig.isOnly() ? getString(R.string.live_refresh) : SourceRating.label(getHome()));
         mViewModel.getLive(getHome());
         showProgress();
     }
@@ -687,6 +692,9 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         App.post(mR0, 100);
         mFailedLines.clear();
         mChannel = item;
+        // 选择可用的最高评分线路并保持同分顺序。
+        int preferred = LiveLineStore.get().best(item.getUrls(), -1, url -> true);
+        if (preferred >= 0) item.setLine(preferred);
         setMetadata();
         setArtwork();
         showInfo();
@@ -738,6 +746,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         if (mChannel == null) return;
         // 确保当前线路未被标记且保留恢复入口。
         if (!prepareLine()) return;
+        mLineSuccessRecorded = false;
+        mLineFailureRecorded = false;
         mViewModel.getUrl(mChannel, item);
         mPlayers.clear();
         mPlayers.stop();
@@ -752,6 +762,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         if (mChannel == null) return;
         // 确保当前线路未被标记且保留恢复入口。
         if (!prepareLine()) return;
+        mLineSuccessRecorded = false;
+        mLineFailureRecorded = false;
         LiveConfig.get().setKeep(mChannel);
         mViewModel.getUrl(mChannel);
         mPlayers.clear();
@@ -928,6 +940,12 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
                 mPlayers.reset();
                 break;
             case PlayerEvent.STABLE:
+                if (mChannel != null && !mLineSuccessRecorded) {
+                    // 记录直播线路播放结果。
+                    SourceRating.recordLine(mChannel.getCurrent(), true);
+                    mLineSuccessRecorded = true;
+                    setInfo();
+                }
                 // 获取设备内共享的来源状态表。
                 // 成功播放后清除对应失败记录。
                 if (mChannel != null) SourceHealth.get().success(mChannel.getCurrent());
@@ -971,6 +989,11 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
     // 显示原始错误并沿用直播恢复流程。
     public void onErrorEvent(ErrorEvent event) {
         if (!event.getTag().equals(tag)) return;
+        if (mChannel != null && !mLineFailureRecorded) {
+            // 记录直播线路播放结果。
+            SourceRating.recordLine(mChannel.getCurrent(), false);
+            mLineFailureRecorded = true;
+        }
         Track.delete(mPlayers.getUrl());
         // 获取当前事件携带的原始异常。
         Throwable error = event.getError();
@@ -1008,8 +1031,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         mFailedLines.add(mChannel.getCurrent());
         // 获取设备共享的直播线路标记。
         LiveLineStore store = LiveLineStore.get();
-        // 有限选择未被标记且符合条件的备用线路。
-        int next = store.next(mChannel.getUrls(), mChannel.getLine(), url -> !mFailedLines.contains(url));
+        // 选择可用的最高评分线路并保持同分顺序。
+        int next = store.best(mChannel.getUrls(), mChannel.getLine(), url -> !mFailedLines.contains(url));
         if (next < 0) {
             // 延迟重试当前频道并保留回看目标。
             scheduleRetry();

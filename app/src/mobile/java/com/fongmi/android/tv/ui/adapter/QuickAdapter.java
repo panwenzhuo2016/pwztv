@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.databinding.AdapterQuickBinding;
 
 import java.util.ArrayList;
@@ -66,7 +67,8 @@ public class QuickAdapter extends RecyclerView.Adapter<QuickAdapter.ViewHolder> 
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Vod item = mItems.get(position);
         holder.binding.name.setText(item.getName());
-        holder.binding.site.setText(item.getSiteName());
+        // 在来源名称后显示本机样本评分。
+        holder.binding.site.setText(SourceRating.label(item.getSite()));
         holder.binding.remark.setText(item.getRemarks());
         holder.binding.getRoot().setOnClickListener(v -> listener.onItemClick(item));
     }

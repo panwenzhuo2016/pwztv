@@ -435,6 +435,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         mViewModel.result.observeForever(mObserveDetail);
         mViewModel.player.observeForever(mObservePlayer);
         mViewModel.search.observeForever(mObserveSearch);
+        // 高优先级来源完成后尝试自动选源。
+        mViewModel.searchRemaining.observe(this, remaining -> tryPreferredSite());
     }
 
     private void checkId() {
@@ -535,7 +537,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
     }
 
     private void setText(Vod item) {
-        setText(mBinding.site, R.string.detail_site, getSite().getName());
+        // 在来源名称后显示本机样本评分。
+        setText(mBinding.site, R.string.detail_site, SourceRating.label(getSite()));
         setText(mBinding.director, R.string.detail_director, item.getDirector());
         setText(mBinding.actor, R.string.detail_actor, item.getActor());
         setText(mBinding.content, 0, item.getContent());
@@ -1544,7 +1547,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         startSearch(keyword);
         if (auto) {
             // 按指定等待时间保留唯一的下一轮任务。
-            mRetry.schedule(this::retryPlayback, Constant.TIMEOUT_VOD);
+            mRetry.schedule(this::finishPriorityWait, Constant.TIMEOUT_VOD);
         }
     }
 
@@ -1573,7 +1576,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         items.removeIf(this::mismatch);
         mBinding.quick.setVisibility(View.VISIBLE);
         mQuickAdapter.addAll(items);
-        if (isInitAuto()) nextSite();
+        // 高优先级来源完成后尝试自动选源。
+        if (isInitAuto()) tryPreferredSite();
         if (items.isEmpty()) return;
         App.removeCallbacks(mR4);
     }
@@ -1601,12 +1605,52 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         onItemClick(flag);
     }
 
+    // 查找当前可用的最高评分候选。
+    private int bestSitePosition() {
+        int best = -1;
+        for (int index = 0; index < mQuickAdapter.getItemCount(); index++) {
+            Vod item = mQuickAdapter.get(index);
+            if (best < 0) best = index;
+            // 按当前评分和本轮初始顺序比较来源。
+            else if (mViewModel.compareSearchPriority(item.getSite(), (mQuickAdapter.get(best)).getSite()) < 0) best = index;
+        }
+        return best;
+    }
+
+    // 高优先级来源完成后尝试自动选源。
+    private void tryPreferredSite() {
+        if (!isInitAuto() || !mRetry.active()) return;
+        // 查找当前可用的最高评分候选。
+        int position = bestSitePosition();
+        if (position < 0) return;
+        Vod item = mQuickAdapter.get(position);
+        // 判断更高优先级来源是否仍在搜索。
+        if (mViewModel.hasPendingBefore(item.getSite())) return;
+        // 选择未尝试且未超限的候选站点。
+        nextSite();
+    }
+
+    // 等待超时后使用已有候选或重试播放。
+    private void finishPriorityWait() {
+        // 查找当前可用的最高评分候选。
+        if (isInitAuto() && bestSitePosition() >= 0) {
+            // 选择未尝试且未超限的候选站点。
+            nextSite();
+        } else {
+            // 重开换源轮次但不清除影片集数及续播进度。
+            retryPlayback();
+        }
+    }
+
     // 选择未尝试且未超限的候选站点。
     private void nextSite() {
-        if (mQuickAdapter.isEmpty()) return;
-        Vod item = mQuickAdapter.get(0);
-        Notify.show(getString(R.string.play_switch_site, item.getSiteName()));
-        mQuickAdapter.remove(0);
+        // 查找当前可用的最高评分候选。
+        int position = bestSitePosition();
+        if (position < 0) return;
+        Vod item = mQuickAdapter.get(position);
+        // 在来源名称后显示本机样本评分。
+        Notify.show(getString(R.string.play_switch_site, SourceRating.label(item.getSite())));
+        mQuickAdapter.remove(position);
         // 使用站点与影片组合记录已试来源。
         mFallback.fail(getKey(), getId());
         // 禁止重复尝试并限制本轮换站次数。

@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.api.config.LiveConfig;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.databinding.AdapterLiveBinding;
 
@@ -21,7 +22,8 @@ public class LiveAdapter extends RecyclerView.Adapter<LiveAdapter.ViewHolder> {
 
     public LiveAdapter(OnClickListener listener) {
         this.listener = listener;
-        this.mItems = LiveConfig.get().getLives();
+        // 按评分降序排列直播订阅且保留同分顺序。
+        this.mItems = SourceRating.orderLives(LiveConfig.get().getLives());
     }
 
     public interface OnClickListener {
@@ -41,6 +43,11 @@ public class LiveAdapter extends RecyclerView.Adapter<LiveAdapter.ViewHolder> {
         this.action = action;
     }
 
+    // 返回当前直播源在评分列表中的位置。
+    public int homeIndex() {
+        return Math.max(0, mItems.indexOf(LiveConfig.get().getHome()));
+    }
+
     @Override
     public int getItemCount() {
         return mItems.size();
@@ -53,9 +60,11 @@ public class LiveAdapter extends RecyclerView.Adapter<LiveAdapter.ViewHolder> {
     }
 
     @Override
+    // 绑定直播订阅名称及评分。
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Live item = mItems.get(position);
-        holder.binding.text.setText(item.getName());
+        // 为直播名称追加本机评分。
+        holder.binding.text.setText(SourceRating.label(item));
         holder.binding.text.setSelected(item.isActivated());
         holder.binding.text.setActivated(item.isActivated());
         holder.binding.boot.setImageResource(item.getBootIcon());

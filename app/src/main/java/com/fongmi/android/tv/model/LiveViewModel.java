@@ -9,6 +9,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.EpgParser;
 import com.fongmi.android.tv.api.LiveParser;
 import com.fongmi.android.tv.api.config.LiveConfig;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.bean.Epg;
 import com.fongmi.android.tv.bean.EpgData;
@@ -78,13 +79,23 @@ public class LiveViewModel extends ViewModel {
         for (TaskType type : TaskType.values()) taskIds.put(type, new AtomicInteger(0));
     }
 
+    // 读取直播订阅并记录有效加载结果。
     public void getLive(Live item) {
         // 按任务类型执行并隔离过期请求的结果。
         execute(TaskType.LIVE, () -> {
             // 优先聚合订阅并兼容单一直播配置。
-            LiveParser.start(item.recent());
+            boolean loading = item.getGroups().isEmpty();
+            try {
+                LiveParser.start(item.recent());
+            } catch (Exception error) {
+                // 记录直播订阅加载结果。
+                if (loading && !Thread.currentThread().isInterrupted()) SourceRating.record(item, false);
+                throw error;
+            }
             setTimeZone(item);
             verify(item);
+            // 记录直播订阅加载结果。
+            if (loading && !Thread.currentThread().isInterrupted()) SourceRating.record(item, !item.getGroups().isEmpty());
             return item;
         });
     }

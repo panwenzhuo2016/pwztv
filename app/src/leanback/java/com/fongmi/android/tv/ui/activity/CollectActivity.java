@@ -43,6 +43,7 @@ public class CollectActivity extends BaseActivity {
     private SiteViewModel mViewModel;
     private List<Site> mSites;
     private View mOldView;
+    private boolean mSearching;
 
     public static void start(Activity activity, String keyword) {
         Intent intent = new Intent(activity, CollectActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -67,6 +68,7 @@ public class CollectActivity extends BaseActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        mSearching = false;
         getIntent().putExtras(intent);
         mAdapter.clear();
         setPager();
@@ -105,15 +107,51 @@ public class CollectActivity extends BaseActivity {
         mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(new CollectPresenter())));
     }
 
+    // 接收搜索结果并在完成后按评分排序。
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
         mViewModel.search.observe(this, result -> {
             if (result.getList().isEmpty()) return;
+            ((Collect) mAdapter.get(0)).getList().addAll(result.getList());
             // 获取当前电视页面。
             getFragment().addVideo(result.getList());
             mAdapter.add(Collect.create(result.getList()));
-            mBinding.pager.getAdapter().notifyDataSetChanged();
+            int last = mAdapter.size() - 1;
+            // 按当前评分和本轮初始顺序比较来源。
+            if (last > 1 && mViewModel.compareSearchPriority(((Collect) mAdapter.get(last - 1)).getSite(), ((Collect) mAdapter.get(last)).getSite()) > 0) {
+                // 按评分整理电视搜索来源与全部结果。
+                sortResults();
+            } else {
+                mBinding.pager.getAdapter().notifyDataSetChanged();
+            }
         });
+        mViewModel.searchRemaining.observe(this, remaining -> {
+            if (!mSearching || remaining == null || remaining != 0) return;
+            mSearching = false;
+            // 按评分整理电视搜索来源与全部结果。
+            sortResults();
+        });
+    }
+
+    // 按评分整理电视搜索来源与全部结果。
+    private void sortResults() {
+        if (mAdapter.size() < 2) return;
+        int selected = Math.max(0, Math.min(mBinding.pager.getCurrentItem(), mAdapter.size() - 1));
+        Site selectedSite = ((Collect) mAdapter.get(selected)).getSite();
+        List<Collect> groups = new ArrayList<>();
+        for (int i = 1; i < mAdapter.size(); i++) groups.add((Collect) mAdapter.get(i));
+        // 按当前评分和本轮初始顺序比较来源。
+        groups.sort((left, right) -> mViewModel.compareSearchPriority(left.getSite(), right.getSite()));
+        Collect all = Collect.all();
+        for (Collect group : groups) all.getList().addAll(group.getList());
+        mAdapter.clear();
+        mAdapter.add(all);
+        mAdapter.addAll(1, groups);
+        int position = 0;
+        for (int i = 1; i < mAdapter.size(); i++) if (((Collect) mAdapter.get(i)).getSite().equals(selectedSite)) position = i;
+        setPager();
+        mBinding.pager.setCurrentItem(position, false);
+        mBinding.recycler.setSelectedPosition(position);
     }
 
     private void saveKeyword() {
@@ -132,12 +170,15 @@ public class CollectActivity extends BaseActivity {
         mBinding.pager.setAdapter(new PageAdapter(getSupportFragmentManager()));
     }
 
+    // 启动本轮搜索并追踪完成状态。
     private void search() {
         if (mSites.isEmpty()) return;
         mAdapter.add(Collect.all());
         mBinding.pager.getAdapter().notifyDataSetChanged();
         mBinding.result.setText(getString(R.string.collect_result, getKeyword()));
+        mSearching = false;
         mViewModel.searchContent(mSites, getKeyword(), false);
+        mSearching = true;
     }
 
     private void onChildSelected(@Nullable RecyclerView.ViewHolder child) {
@@ -157,6 +198,7 @@ public class CollectActivity extends BaseActivity {
 
     @Override
     protected void onBackInvoked() {
+        mSearching = false;
         mViewModel.stopSearch();
         super.onBackInvoked();
     }

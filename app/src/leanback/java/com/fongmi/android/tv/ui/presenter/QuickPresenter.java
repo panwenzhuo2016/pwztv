@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.databinding.TvAdapterQuickBinding;
 import com.fongmi.android.tv.utils.ResUtil;
 
@@ -46,7 +47,8 @@ public class QuickPresenter extends Presenter {
         Vod item = (Vod) object;
         ViewHolder holder = (ViewHolder) viewHolder;
         holder.binding.name.setText(item.getName());
-        holder.binding.site.setText(item.getSiteName());
+        // 在来源名称后显示本机样本评分。
+        holder.binding.site.setText(SourceRating.label(item.getSite()));
         holder.binding.remark.setText(item.getRemarks());
         setOnClickListener(holder, view -> listener.onItemClick(item));
     }

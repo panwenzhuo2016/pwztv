@@ -54,6 +54,8 @@ public class SiteViewModel extends ViewModel {
     private final AtomicInteger taskId;
     private Future<Result> future;
     private final AtomicInteger searchGeneration = new AtomicInteger();
+    private List<Site> searchOrder = List.of();
+    private final List<Site> searchPending = new ArrayList<>();
 
     public final MutableLiveData<Result> result;
     public final MutableLiveData<Result> player;
@@ -88,9 +90,15 @@ public class SiteViewModel extends ViewModel {
         VodConfig vod = VodConfig.get();
         Config config = vod.getConfig();
         Site initial = vod.getHome();
+        // 按评分降序排列并保留同分来源原顺序。
+        List<Site> ranked = SourceRating.order(vod.getSites());
         // 按当前来源起点轮转且同轮仅尝试一次。
-        List<Site> sites = HomeLoader.ordered(new ArrayList<>(vod.getSites()), initial,
+        List<Site> sites = HomeLoader.ordered(ranked, null,
                 site -> !site.isHide() && SourceHealth.get().available("home:" + site.getKey()));
+        if (initial != null) {
+            sites.remove(initial);
+            sites.add(0, initial);
+        }
         // 配置单源首页总耗时上限和内容校验。
         HomeLoader<Site, Result> loader = new HomeLoader<>(Constant.TIMEOUT_HOME, App::submit,
                 value -> value.getList().stream().anyMatch(item -> !item.getId().isEmpty() && !item.getName().isEmpty()));
@@ -329,9 +337,12 @@ public class SiteViewModel extends ViewModel {
         // 取消旧搜索并使其迟到结果失效。
         stopSearch();
         int generation = searchGeneration.get();
-        searchRemaining.setValue(sites.size());
+        // 按评分降序排列并保留同分来源原顺序。
+        searchOrder = SourceRating.order(sites);
+        searchPending.addAll(searchOrder);
+        searchRemaining.setValue(searchOrder.size());
         // 后台搜索并仅发布本轮有效结果。
-        sites.forEach(site -> searchFuture.add(App.submitSearch(SearchTask.create(this, site, keyword, quick).run(generation))));
+        searchOrder.forEach(site -> searchFuture.add(App.submitSearch(SearchTask.create(this, site, keyword, quick).run(generation))));
     }
 
     // 仅在当前搜索轮次发布异步返回结果。
@@ -352,9 +363,32 @@ public class SiteViewModel extends ViewModel {
             if (generation != searchGeneration.get()) return;
             // 记录搜索或播放样本并限制历史权重。
             if (failed) SourceRating.record(site, false, false);
+            searchPending.remove(site);
             Integer remaining = searchRemaining.getValue();
             if (remaining != null && remaining > 0) searchRemaining.setValue(remaining - 1);
         });
+    }
+
+    // 按当前评分和本轮初始顺序比较来源。
+    public int compareSearchPriority(Site left, Site right) {
+        // 读取来源的本机评分，未评分返回负数。
+        int leftScore = SourceRating.score(left);
+        // 读取来源的本机评分，未评分返回负数。
+        int rightScore = SourceRating.score(right);
+        int comparison = Integer.compare(rightScore, leftScore);
+        if (comparison != 0) return comparison;
+        int leftIndex = searchOrder.indexOf(left), rightIndex = searchOrder.indexOf(right);
+        return Integer.compare(leftIndex < 0 ? Integer.MAX_VALUE : leftIndex,
+                rightIndex < 0 ? Integer.MAX_VALUE : rightIndex);
+    }
+
+    // 判断更高优先级来源是否仍在搜索。
+    public boolean hasPendingBefore(Site candidate) {
+        for (Site site : searchPending) {
+            // 按当前评分和本轮初始顺序比较来源。
+            if (compareSearchPriority(site, candidate) < 0) return true;
+        }
+        return false;
     }
 
     public void searchContent(Site site, String keyword, boolean quick, String page) {
@@ -450,6 +484,8 @@ public class SiteViewModel extends ViewModel {
         searchGeneration.incrementAndGet();
         searchFuture.forEach(future -> future.cancel(true));
         searchFuture.clear();
+        searchOrder = List.of();
+        searchPending.clear();
         searchRemaining.setValue(0);
     }
 

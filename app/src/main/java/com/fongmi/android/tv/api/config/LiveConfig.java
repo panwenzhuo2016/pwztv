@@ -8,6 +8,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.api.LiveParser;
 import com.fongmi.android.tv.api.loader.BaseLoader;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Channel;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Depot;
@@ -210,7 +211,9 @@ public class LiveConfig {
         Map<String, Live> items = Live.findAll().stream().collect(Collectors.toMap(Live::getName, Function.identity()));
         getLives().forEach(live -> live.sync(items.get(live.getName())));
         // 设置直播源并按需启动直播。
-        setHome(config, getLives().isEmpty() ? new Live() : getLives().stream().filter(item -> item.getName().equals(config.getHome())).findFirst().orElse(getLives().get(0)), false);
+        // 按评分降序排列直播订阅且保留同分顺序。
+        List<Live> ranked = SourceRating.orderLives(getLives());
+        setHome(config, ranked.isEmpty() ? new Live() : ranked.stream().filter(item -> item.getName().equals(config.getHome())).findFirst().orElse(ranked.get(0)), false);
     }
 
     // 按启动设置打开直播页面。

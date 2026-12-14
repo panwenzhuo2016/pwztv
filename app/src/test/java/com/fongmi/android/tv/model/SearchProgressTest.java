@@ -3,6 +3,7 @@ package com.fongmi.android.tv.model;
 import androidx.arch.core.executor.ArchTaskExecutor;
 import androidx.arch.core.executor.TaskExecutor;
 import com.fongmi.android.tv.App;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Vod;
@@ -47,7 +48,9 @@ public class SearchProgressTest {
         });
         List<Runnable> tasks = new ArrayList<>();
         try (MockedStatic<App> app = mockStatic(App.class);
+             MockedStatic<SourceRating> ratings = mockStatic(SourceRating.class);
              MockedStatic<SearchTask> factory = mockStatic(SearchTask.class)) {
+            ratings.when(() -> SourceRating.order(anyList())).thenAnswer(call -> call.getArgument(0));
             app.when(() -> App.post(any(Runnable.class))).thenAnswer(call -> {
                 call.<Runnable>getArgument(0).run();
                 return null;
@@ -87,6 +90,61 @@ public class SearchProgressTest {
             // 取消旧搜索并使其迟到结果失效。
             model.stopSearch();
             assertEquals(Integer.valueOf(0), model.searchRemaining.getValue());
+        } finally {
+            ArchTaskExecutor.getInstance().setDelegate(null);
+        }
+    }
+
+    // 高分来源未完成时不得优先使用低分候选。
+    @Test public void lowerScoredCandidateWaitsForHigherSource() {
+        ArchTaskExecutor.getInstance().setDelegate(new TaskExecutor() {
+            @Override public void executeOnDiskIO(Runnable task) { task.run(); }
+            @Override public void postToMainThread(Runnable task) { task.run(); }
+            @Override public boolean isMainThread() { return true; }
+        });
+        List<Runnable> tasks = new ArrayList<>();
+        Site high = mock(Site.class), low = mock(Site.class), unknown = mock(Site.class);
+        try (MockedStatic<App> app = mockStatic(App.class);
+             MockedStatic<SourceRating> ratings = mockStatic(SourceRating.class);
+             MockedStatic<SearchTask> factory = mockStatic(SearchTask.class)) {
+            ratings.when(() -> SourceRating.order(anyList())).thenReturn(List.of(high, low, unknown));
+            ratings.when(() -> SourceRating.score(high)).thenReturn(90);
+            ratings.when(() -> SourceRating.score(low)).thenReturn(30);
+            ratings.when(() -> SourceRating.score(unknown)).thenReturn(-1);
+            app.when(() -> App.post(any(Runnable.class))).thenAnswer(call -> {
+                call.<Runnable>getArgument(0).run();
+                return null;
+            });
+            app.when(() -> App.submitSearch(any(Runnable.class))).thenAnswer(call -> {
+                tasks.add(call.getArgument(0));
+                return mock(Future.class);
+            });
+            factory.when(() -> SearchTask.create(any(), any(), anyString(), anyBoolean())).thenAnswer(call -> {
+                SiteViewModel model = call.getArgument(0);
+                Site site = call.getArgument(1);
+                SearchTask task = mock(SearchTask.class);
+                when(task.run(anyInt())).thenAnswer(invocation -> {
+                    int generation = invocation.getArgument(0);
+                    // 结束当前来源并更新本轮搜索进度。
+                    return (Runnable) () -> model.finishSearch(generation, site, false);
+                });
+                return task;
+            });
+            SiteViewModel model = new SiteViewModel();
+            // 启动新一轮搜索并隔离旧请求结果。
+            model.searchContent(List.of(low, high, unknown), "test", true);
+            tasks.get(1).run();
+            // 判断更高优先级来源是否仍在搜索。
+            assertTrue(model.hasPendingBefore(low));
+            // 判断更高优先级来源是否仍在搜索。
+            assertTrue(model.hasPendingBefore(unknown));
+            tasks.get(0).run();
+            // 判断更高优先级来源是否仍在搜索。
+            assertFalse(model.hasPendingBefore(low));
+            // 判断更高优先级来源是否仍在搜索。
+            assertFalse(model.hasPendingBefore(unknown));
+            // 取消旧搜索并使其迟到结果失效。
+            model.stopSearch();
         } finally {
             ArchTaskExecutor.getInstance().setDelegate(null);
         }

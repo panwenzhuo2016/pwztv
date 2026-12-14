@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.gson.HeaderAdapter;
 import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.ResUtil;
@@ -321,8 +322,9 @@ public class Channel {
     public String getLineText() {
         if (getUrls().isEmpty()) return "";
         String[] sp = getUrls().get(getLine()).split("\\$");
-        if (sp.length > 1 && !sp[1].isEmpty()) return sp[1];
-        return ResUtil.getString(R.string.live_line, getLine() + 1);
+        String name = sp.length > 1 && !sp[1].isEmpty() ? sp[1] : ResUtil.getString(R.string.live_line, getLine() + 1);
+        // 为线路名称追加本机评分。
+        return SourceRating.lineLabel(name, getUrls().get(getLine()));
     }
 
     public Channel setNumber(int number) {

@@ -52,7 +52,8 @@ public class TvLiveDialog implements LiveAdapter.OnClickListener {
         binding.recycler.setHasFixedSize(true);
         binding.recycler.setItemAnimator(null);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 16));
-        binding.recycler.post(() -> binding.recycler.scrollToPosition(LiveConfig.getHomeIndex()));
+        // 返回当前直播源在评分列表中的位置。
+        binding.recycler.post(() -> binding.recycler.scrollToPosition(adapter.homeIndex()));
     }
 
     private void setDialog() {

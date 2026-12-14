@@ -34,7 +34,10 @@ import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomScroller;
 import com.fongmi.android.tv.utils.ResUtil;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class CollectFragment extends BaseFragment implements MenuProvider, CollectAdapter.OnClickListener, SearchAdapter.OnClickListener, CustomScroller.Callback {
 
@@ -44,6 +47,9 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     private CustomScroller mScroller;
     private SiteViewModel mViewModel;
     private List<Site> mSites;
+    private final Map<Site, Collect> mCollections = new LinkedHashMap<>();
+    private Collect mAll;
+    private Site mSelectedSite;
 
     public static CollectFragment newInstance(String keyword) {
         Bundle args = new Bundle();
@@ -145,7 +151,10 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     private void search() {
         if (mSites.isEmpty()) return;
-        mCollectAdapter.setItems(List.of(Collect.all()), () -> mViewModel.searchContent(mSites, getKeyword(), false));
+        mCollections.clear();
+        mSelectedSite = null;
+        mAll = Collect.all();
+        mCollectAdapter.setItems(List.of(mAll), () -> mViewModel.searchContent(mSites, getKeyword(), false));
     }
 
     private int getCount() {
@@ -154,11 +163,42 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
         return count;
     }
 
+    // 合并搜索结果并按评分刷新来源顺序。
     private void setCollect(Result result) {
         if (result == null || result.getList().isEmpty()) return;
-        if (mCollectAdapter.getPosition() == 0) mSearchAdapter.addAll(result.getList());
-        mCollectAdapter.add(Collect.create(result.getList()));
-        mCollectAdapter.add(result.getList());
+        Site site = result.getVod().getSite();
+        Collect group = mCollections.get(site);
+        if (group == null) {
+            group = new Collect(site, new ArrayList<>());
+            mCollections.put(site, group);
+        }
+        group.getList().addAll(result.getList());
+        mAll.getList().addAll(result.getList());
+        // 按评分刷新来源和当前选中的影片列表。
+        refreshSortedResults();
+    }
+
+    // 按评分刷新来源和当前选中的影片列表。
+    private void refreshSortedResults() {
+        // 按评分降序排列并保留同分来源原顺序。
+        List<Site> order = SourceRating.order(mSites);
+        List<Collect> groups = new ArrayList<>();
+        mAll.setActivated(mSelectedSite == null);
+        groups.add(mAll);
+        for (Site site : order) {
+            Collect group = mCollections.get(site);
+            if (group == null) continue;
+            group.setActivated(site.equals(mSelectedSite));
+            groups.add(group);
+        }
+        mCollectAdapter.setItems(groups, () -> mCollectAdapter.notifyDataSetChanged());
+        List<Vod> videos = new ArrayList<>();
+        if (mSelectedSite == null) {
+            for (int i = 1; i < groups.size(); i++) videos.addAll(groups.get(i).getList());
+        } else if (mCollections.containsKey(mSelectedSite)) {
+            videos.addAll(mCollections.get(mSelectedSite).getList());
+        }
+        mSearchAdapter.setItems(videos, () -> mSearchAdapter.notifyDataSetChanged());
     }
 
     private void setSearch(Result result) {
@@ -171,8 +211,11 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
 
     @Override
     public void onItemClick(int position, Collect item) {
-        mSearchAdapter.setItems(item.getList(), () -> mBinding.recycler.scrollToPosition(0));
+        mSelectedSite = item == mAll ? null : item.getSite();
         mCollectAdapter.setActivated(position);
+        // 按评分刷新来源和当前选中的影片列表。
+        refreshSortedResults();
+        mBinding.recycler.scrollToPosition(0);
         mScroller.setPage(item.getPage());
     }
 
@@ -211,8 +254,8 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     @Override
     public void onResume() {
         super.onResume();
-        if (mCollectAdapter != null) mCollectAdapter.notifyDataSetChanged();
-        if (mSearchAdapter != null) mSearchAdapter.notifyDataSetChanged();
+        // 按评分刷新来源和当前选中的影片列表。
+        if (mAll != null) refreshSortedResults();
     }
 
     @Override

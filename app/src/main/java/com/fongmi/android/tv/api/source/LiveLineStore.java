@@ -73,6 +73,21 @@ public final class LiveLineStore {
         return select(routes, current, -1, available);
     }
 
+    // 选择可用的最高评分线路并保持同分顺序。
+    public int best(List<String> routes, int excluded, Predicate<String> available) {
+        int best = -1, score = Integer.MIN_VALUE;
+        for (int index = 0; index < routes.size(); index++) {
+            String route = routes.get(index);
+            String url = route.split("\\$", 2)[0];
+            // 查询地址是否被用户标记为内容不符。
+            if (index == excluded || isBlocked(route) || !available.test(url)) continue;
+            // 读取直播线路评分，忽略展示名称。
+            int candidate = SourceRating.lineScore(route);
+            if (best < 0 || candidate > score) { best = index; score = candidate; }
+        }
+        return best;
+    }
+
     // 按指定方向遍历且不重新选择当前线路。
     private int select(List<String> routes, int current, int direction, Predicate<String> available) {
         for (int step = 1; step < routes.size(); step++) {

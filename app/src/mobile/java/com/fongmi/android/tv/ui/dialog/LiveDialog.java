@@ -64,7 +64,8 @@ public class LiveDialog implements LiveAdapter.OnClickListener {
         binding.recycler.setItemAnimator(null);
         binding.recycler.setHasFixedSize(true);
         binding.recycler.addItemDecoration(new SpaceItemDecoration(1, 8));
-        binding.recycler.post(() -> binding.recycler.scrollToPosition(LiveConfig.getHomeIndex()));
+        // 返回当前直播源在评分列表中的位置。
+        binding.recycler.post(() -> binding.recycler.scrollToPosition(adapter.homeIndex()));
         if (full) binding.recycler.setMaxHeight(ResUtil.dp2px(264));
     }
 
