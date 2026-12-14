@@ -223,7 +223,7 @@ public class TypeFragment extends BaseFragment implements CustomScroller.Callbac
             // 接近末行时只请求下一个分类首页。
             if (feed != null) feed.next();
         });
-        // 仅为当前首页准备有限的分类队列。
+        // 准备当前来源的全部有效分类。
         // 追加推荐或分类片单并保留已浏览位置。
         feed = new HomeFeed(mViewModel, VodConfig.get().getHome(), result, shelves::append);
         List<Vod> picks = new java.util.ArrayList<>(result.getList());

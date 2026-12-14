@@ -21,13 +21,9 @@ import java.util.concurrent.Future;
 import java.util.function.BiConsumer;
 
 public final class HomeFeed {
-    private static final int MAX_ROWS = 6, MAX_ITEMS = 16, MIN_ITEMS = 4;
+    private static final int MAX_ITEMS = 16, MIN_ITEMS = 4;
     private static final Set<String> PRIMARY_TYPES = Set.of("电影", "電影", "电视剧", "電視劇", "剧集", "劇集", "连续剧", "連續劇", "综艺", "綜藝", "动漫", "動漫");
-    private Class fallback;
-    private List<Vod> fallbackItems = List.of();
-    private boolean hasShelf;
     private final ArrayDeque<Class> queue = new ArrayDeque<>();
-    private final Set<String> seen = new HashSet<>();
     private final SiteViewModel model;
     private final Site site;
     private final BiConsumer<Class, List<Vod>> append;
@@ -36,17 +32,16 @@ public final class HomeFeed {
     // 跳过超时分类并忽略迟到结果。
     private final Runnable timeout = this::expire;
 
-    // 仅为当前首页准备有限的分类队列。
+    // 准备当前来源的全部有效分类。
     public HomeFeed(SiteViewModel model, Site site, Result home, BiConsumer<Class, List<Vod>> append) {
         this.model = model;
         this.site = site;
         this.append = append;
-        for (Vod item : home.getList()) if (item != null) seen.add(item.getId());
-        // 优先排列来源已有的大类并限制请求数量。
+        // 优先排列来源已有的大类并保留其余分类。
         queue.addAll(categories(home.getTypes()));
     }
 
-    // 优先排列来源已有的大类并限制请求数量。
+    // 优先排列来源已有的大类并保留其余分类。
     static List<Class> categories(List<Class> types) {
         List<Class> ordered = new ArrayList<>();
         Set<String> ids = new HashSet<>();
@@ -55,7 +50,7 @@ public final class HomeFeed {
             if (ids.add(type.getTypeId())) ordered.add(type);
         }
         ordered.sort(Comparator.comparingInt(type -> PRIMARY_TYPES.contains(type.getTypeName().trim()) ? 0 : 1));
-        return new ArrayList<>(ordered.subList(0, Math.min(ordered.size(), MAX_ROWS)));
+        return ordered;
     }
 
     // 选取可直接打开的首张精选海报。
@@ -80,16 +75,10 @@ public final class HomeFeed {
     // 接近末行时只请求下一个分类首页。
     public void next() {
         if (task != null || site != VodConfig.get().getHome()) return;
-        if (queue.isEmpty()) {
-            if (!hasShelf && fallback != null) {
-                hasShelf = true;
-                append.accept(fallback, fallbackItems);
-            }
-            return;
-        }
+        if (queue.isEmpty()) return;
         Class type = queue.remove();
         int token = ++generation;
-        Set<String> existing = new HashSet<>(seen);
+        Set<String> existing = new HashSet<>();
         task = App.submit(() -> {
             List<Vod> row = new ArrayList<>();
             try {
@@ -123,17 +112,11 @@ public final class HomeFeed {
         App.removeCallbacks(timeout);
         task = null;
         if (site != VodConfig.get().getHome()) return;
-        if (row.size() < MIN_ITEMS) {
-            if (!hasShelf && row.size() > fallbackItems.size()) {
-                fallback = type;
-                fallbackItems = row;
-            }
+        if (row.isEmpty()) {
             // 接近末行时只请求下一个分类首页。
             next();
             return;
         }
-        hasShelf = true;
-        for (Vod item : row) seen.add(item.getId());
         append.accept(type, row);
     }
 
@@ -149,7 +132,6 @@ public final class HomeFeed {
     // 换源或退出时取消剩余片单。
     public void close() {
         queue.clear();
-        fallback = null;
         App.removeCallbacks(timeout);
         generation++;
         if (task != null) task.cancel(true);

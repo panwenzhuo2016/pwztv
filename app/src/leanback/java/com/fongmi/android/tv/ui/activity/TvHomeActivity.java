@@ -89,6 +89,7 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     private Result mResult;
     private Clock mClock;
     private HomeFeed feed;
+    private int categoryCount;
     private final Object loading = new Object();
 
     private Site getHome() {
@@ -292,10 +293,11 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         if (style.isList()) mAdapter.addAll(mAdapter.size(), items);
         // 追加可用遥控器横向浏览的片单。
         else addShelf(null, items, style);
-        // 仅为当前首页准备有限的分类队列。
+        categoryCount = 0;
+        // 准备当前来源的全部有效分类。
         feed = new HomeFeed(mViewModel, getHome(), result, (type, videos) -> {
             // 追加可用遥控器横向浏览的片单。
-            addShelf(type.getTypeName(), videos, Style.rect());
+            addShelf(type.getTypeName(), videos, categoryCount++ % 2 == 0 ? new Style("rect", 1.4f) : Style.rect());
         });
         // 接近末行时只请求下一个分类首页。
         feed.next();

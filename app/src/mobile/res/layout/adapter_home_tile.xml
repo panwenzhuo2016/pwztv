@@ -20,6 +20,24 @@
             android:layout_width="match_parent" android:layout_height="4dp"
             android:layout_gravity="bottom" android:progressTint="#75E7CD"
             android:progressBackgroundTint="#66FFFFFF" />
+        <LinearLayout android:id="@+id/feature"
+            android:layout_width="120dp" android:layout_height="match_parent"
+            android:layout_gravity="end" android:orientation="vertical"
+            android:gravity="center_vertical" android:padding="12dp"
+            android:background="@drawable/home_feature_background" android:visibility="gone">
+            <TextView android:id="@+id/featureCategory"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:ellipsize="end" android:maxLines="1"
+                android:textColor="#75E7CD" android:textSize="11sp" />
+            <TextView android:id="@+id/featureTitle"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:ellipsize="end" android:maxLines="2"
+                android:textColor="#F3F6FC" android:textStyle="bold" android:textSize="14sp" />
+            <TextView android:id="@+id/featureInfo"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:ellipsize="end" android:maxLines="1"
+                android:textColor="#AAB9CE" android:textSize="11sp" />
+        </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
     <TextView android:id="@+id/title" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:layout_marginTop="7dp"

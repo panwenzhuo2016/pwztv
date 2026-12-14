@@ -28,9 +28,9 @@ public class HomeFeedTest {
             when(type.getTypeName()).thenReturn(name);
             types.add(type);
         }
-        // 优先排列来源已有的大类并限制请求数量。
+        // 优先排列来源已有的大类并保留其余分类。
         List<Class> selected = HomeFeed.categories(types);
-        assertEquals(List.of(types.get(0), types.get(3), types.get(4), types.get(5), types.get(1), types.get(2)), selected);
+        assertEquals(List.of(types.get(0), types.get(3), types.get(4), types.get(5), types.get(1), types.get(2), types.get(6)), selected);
     }
 
     // 构造带可见名称和海报的影片。
@@ -72,6 +72,53 @@ public class HomeFeedTest {
         assertEquals(items.subList(16, 20), HomeFeed.unique(items, ids));
     }
 
+    // 每个分类都保留单部影片并继续加载第七类。
+    @Test public void singleItemCategoriesContinueBeyondSix() throws Exception {
+        SiteViewModel model = mock(SiteViewModel.class);
+        Site site = mock(Site.class);
+        VodConfig config = mock(VodConfig.class);
+        when(config.getHome()).thenReturn(site);
+        Result home = mock(Result.class), loaded = mock(Result.class);
+        List<Class> types = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            Class type = mock(Class.class);
+            when(type.getTypeId()).thenReturn("type" + i);
+            when(type.getTypeName()).thenReturn("type" + i);
+            types.add(type);
+        }
+        when(home.getTypes()).thenReturn(types);
+        // 构造带可见名称和海报的影片。
+        Vod item = video("shared");
+        when(home.getList()).thenReturn(List.of(item));
+        when(loaded.getList()).thenReturn(List.of(item, item));
+        // 读取指定来源的分类内容。
+        when(model.loadCategory(eq(site), anyString(), eq("1"), eq(true), any())).thenReturn(loaded);
+        List<Runnable> tasks = new ArrayList<>(), posts = new ArrayList<>();
+        List<String> shown = new ArrayList<>();
+        try (var app = mockStatic(App.class); var vod = mockStatic(VodConfig.class)) {
+            vod.when(VodConfig::get).thenReturn(config);
+            app.when(() -> App.submit(any(Runnable.class))).thenAnswer(call -> {
+                tasks.add(call.getArgument(0));
+                return mock(Future.class);
+            });
+            app.when(() -> App.post(any(Runnable.class))).thenAnswer(call -> posts.add(call.getArgument(0)));
+            // 准备当前来源的全部有效分类。
+            HomeFeed feed = new HomeFeed(model, site, home, (type, items) -> {
+                assertEquals(List.of(item), items);
+                shown.add(type.getTypeId());
+            });
+            for (int i = 0; i < 7; i++) {
+                // 接近末行时只请求下一个分类首页。
+                feed.next();
+                tasks.get(i).run();
+                posts.get(i).run();
+            }
+            assertEquals(List.of("type0", "type1", "type2", "type3", "type4", "type5", "type6"), shown);
+            // 换源或退出时取消剩余片单。
+            feed.close();
+        }
+    }
+
     // 反查单次请求、空分类跳过和换源隔离。
     @Test public void lazyRequestsSkipEmptyRowsAndIgnoreLateResults() throws Exception {
         SiteViewModel model = mock(SiteViewModel.class);
@@ -106,7 +153,7 @@ public class HomeFeedTest {
                 return mock(Future.class);
             });
             app.when(() -> App.post(any(Runnable.class))).thenAnswer(call -> posts.add(call.getArgument(0)));
-            // 仅为当前首页准备有限的分类队列。
+            // 准备当前来源的全部有效分类。
             HomeFeed feed = new HomeFeed(model, site, home, (type, items) -> titles.add(type.getTypeId()));
             assertTrue(tasks.isEmpty());
             // 接近末行时只请求下一个分类首页。

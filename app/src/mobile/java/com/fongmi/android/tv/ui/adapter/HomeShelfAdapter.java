@@ -33,6 +33,7 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
     private final Consumer<Class> open;
     private final Runnable next;
     private boolean hasHistory;
+    private int categoryCount;
 
     // 绑定首页横滑片单的导航与加载入口。
     public HomeShelfAdapter(Activity activity, VodAdapter.OnClickListener listener, Consumer<Class> open, Runnable next) {
@@ -47,7 +48,8 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
         if (items.isEmpty()) return;
         String title = type == null ? activity.getString(R.string.home_latest) : type.getTypeName();
         // 绑定当前片单的海报数据。
-        rows.add(new Row(title, new Tiles(items), type == null ? null : () -> open.accept(type)));
+        boolean featured = type != null && categoryCount++ % 2 == 0;
+        rows.add(new Row(title, new Tiles(items, featured, title), type == null ? null : () -> open.accept(type)));
         notifyItemInserted(rows.size() - 1);
     }
 
@@ -61,7 +63,7 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
             return;
         }
         // 绑定当前片单的海报数据。
-        Row row = new Row(activity.getString(R.string.home_resume), new Tiles(items), () -> HistoryActivity.start(activity));
+        Row row = new Row(activity.getString(R.string.home_resume), new Tiles(items, false, ""), () -> HistoryActivity.start(activity));
         if (hasHistory) {
             rows.set(0, row);
             notifyItemChanged(0);
@@ -109,20 +111,26 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
 
     private final class Tiles extends RecyclerView.Adapter<Tile> {
         private final List<?> items;
+        private final boolean featured;
+        private final String category;
 
         // 绑定当前片单的海报数据。
-        Tiles(List<?> items) { this.items = items; }
+        Tiles(List<?> items, boolean featured, String category) {
+            this.items = items;
+            this.featured = featured;
+            this.category = category;
+        }
 
         // 返回片单大小。
         @Override public int getItemCount() { return items.size(); }
 
-        // 历史卡使用横图，其余使用竖图。
-        @Override public int getItemViewType(int position) { return items.get(position) instanceof History ? 1 : 0; }
+        // 区分历史、精选卡与竖版海报。
+        @Override public int getItemViewType(int position) { return items.get(position) instanceof History ? 1 : featured ? 2 : 0; }
 
         // 创建适配当前屏宽的影片卡片。
         @NonNull @Override public Tile onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             // 按设备宽度设置卡片尺寸。
-            return new Tile(AdapterHomeTileBinding.inflate(LayoutInflater.from(activity), parent, false), type == 1);
+            return new Tile(AdapterHomeTileBinding.inflate(LayoutInflater.from(activity), parent, false), type);
         }
 
         // 显示影片更新信息或继续观看进度。
@@ -148,7 +156,12 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
             }
             card.title.setText(name);
             card.tag.setText(tag);
-            card.tag.setVisibility(tag == null || tag.isEmpty() ? View.GONE : View.VISIBLE);
+            card.tag.setVisibility(featured || tag == null || tag.isEmpty() ? View.GONE : View.VISIBLE);
+            if (featured) {
+                card.featureCategory.setText(category);
+                card.featureTitle.setText(name);
+                card.featureInfo.setText(tag);
+            }
             ImgUtil.load(name, pic, card.image);
         }
 
@@ -162,13 +175,21 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
         final AdapterHomeTileBinding binding;
 
         // 按设备宽度设置卡片尺寸。
-        Tile(AdapterHomeTileBinding binding, boolean history) {
+        Tile(AdapterHomeTileBinding binding, int type) {
             super(binding.getRoot());
             this.binding = binding;
             int width = itemView.getResources().getConfiguration().screenWidthDp;
             int poster = Math.max(98, Math.min(138, (width - 46) / 3));
-            itemView.getLayoutParams().width = ResUtil.dp2px(history ? poster * 3 / 2 : poster);
-            binding.card.getLayoutParams().height = ResUtil.dp2px(history ? poster * 9 / 10 : poster * 7 / 5);
+            boolean history = type == 1, featured = type == 2;
+            int widthDp = featured ? poster * 2 : history ? poster * 3 / 2 : poster;
+            itemView.getLayoutParams().width = ResUtil.dp2px(widthDp);
+            binding.card.getLayoutParams().height = ResUtil.dp2px(featured ? poster * 6 / 5 : history ? poster * 9 / 10 : poster * 7 / 5);
+            if (featured) {
+                binding.image.getLayoutParams().width = ResUtil.dp2px(poster * 4 / 5);
+                binding.feature.getLayoutParams().width = ResUtil.dp2px(widthDp - poster * 4 / 5);
+                binding.feature.setVisibility(View.VISIBLE);
+                binding.title.setVisibility(View.GONE);
+            }
             binding.progress.setVisibility(View.GONE);
         }
     }
