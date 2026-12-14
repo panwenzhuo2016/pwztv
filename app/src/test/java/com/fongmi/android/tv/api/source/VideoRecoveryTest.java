@@ -3,6 +3,7 @@ package com.fongmi.android.tv.api.source;
 import com.fongmi.android.tv.bean.Episode;
 import com.fongmi.android.tv.bean.Flag;
 import com.fongmi.android.tv.bean.History;
+import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Vod;
 
 import org.junit.Test;
@@ -13,6 +14,21 @@ import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 public class VideoRecoveryTest {
+    // 手动搜索保留禁止自动切换的来源。
+    @Test public void manualAndAutoCandidatesRespectSiteSettings() {
+        Site manual = mock(Site.class), normal = mock(Site.class), hidden = mock(Site.class);
+        when(manual.getChangeable()).thenReturn(2);
+        when(manual.isSearchable()).thenReturn(true);
+        when(normal.isSearchable()).thenReturn(true);
+        List<Site> sites = List.of(manual, hidden, normal);
+        VideoFallback fallback = new VideoFallback(1);
+        fallback.retryRound();
+        // 按当前换站模式筛选可搜索来源。
+        assertEquals(List.of(manual, normal), VideoRecovery.candidates(sites, false, fallback));
+        // 按当前换站模式筛选可搜索来源。
+        assertEquals(List.of(normal), VideoRecovery.candidates(sites, true, fallback));
+    }
+
     // 反查重开轮次保留同片同集及进度校验。
     @Test public void retryRoundRetainsIdentityEpisodeAndPosition() {
         // 为一次点播设置有限的换站次数。

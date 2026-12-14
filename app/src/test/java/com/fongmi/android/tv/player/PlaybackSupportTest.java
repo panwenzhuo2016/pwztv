@@ -1,5 +1,9 @@
 package com.fongmi.android.tv.player;
 
+import com.fongmi.android.tv.api.source.LiveLineStore;
+import com.fongmi.android.tv.api.source.SourceHealth;
+import com.fongmi.android.tv.api.source.SourceRating;
+import com.fongmi.android.tv.bean.Channel;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -13,8 +17,54 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
 
 public class PlaybackSupportTest {
+    // 反查失败线路冷却且本轮不会再次选中。
+    @Test public void failedLineIsExcludedUntilNextRound() {
+        Channel channel = mock(Channel.class);
+        when(channel.getCurrent()).thenReturn("a");
+        when(channel.getUrls()).thenReturn(List.of("a$one", "a$copy", "b", "c"));
+        Set<String> failed = new HashSet<>(Set.of("b"));
+        SourceHealth health = new SourceHealth(5000, 10, () -> 1L);
+        LiveLineStore lines = new LiveLineStore("", value -> {});
+        try (var states = mockStatic(SourceHealth.class);
+             var stores = mockStatic(LiveLineStore.class);
+             var ratings = mockStatic(SourceRating.class)) {
+            states.when(SourceHealth::get).thenReturn(health);
+            stores.when(LiveLineStore::get).thenReturn(lines);
+            ratings.when(() -> SourceRating.lineScore("a$copy")).thenReturn(99);
+            ratings.when(() -> SourceRating.lineScore("b")).thenReturn(95);
+            ratings.when(() -> SourceRating.lineScore("c")).thenReturn(50);
+            // 记录失败线路并选择本轮剩余的最佳线路。
+            assertEquals(3, PlaybackSupport.nextAfterFailure(channel, failed));
+            assertEquals(Set.of("a", "b"), failed);
+            assertFalse(health.available("a"));
+            assertTrue(health.available("c"));
+        }
+    }
+
+    // 反查重置顺序及超时和暂停的延迟恢复。
+    @Test public void recoveryPreservesTiming() {
+        Players players = mock(Players.class);
+        PlaybackRetry retry = mock(PlaybackRetry.class);
+        Runnable flow = mock(Runnable.class);
+        when(retry.active()).thenReturn(true, false);
+        // 重置失败的播放并按原时机恢复。
+        PlaybackSupport.recover(players, retry, false, flow);
+        var order = inOrder(players, flow);
+        order.verify(players).resetTrack();
+        order.verify(players).reset();
+        order.verify(players).stop();
+        order.verify(flow).run();
+        // 重置失败的播放并按原时机恢复。
+        PlaybackSupport.recover(players, retry, true, flow);
+        // 重置失败的播放并按原时机恢复。
+        PlaybackSupport.recover(players, retry, false, flow);
+        verify(retry, times(2)).schedule(flow);
+        verify(flow).run();
+    }
+
     // 验证下载协议被拒绝且常规播放协议保留。
     @Test public void rejectsRemovedProtocolsWithoutRejectingNormalPlayback() {
         for (String url : List.of("magnet:?xt=urn:btih:123", "ED2K://file", "thunder://abc", "jianpian://abc",

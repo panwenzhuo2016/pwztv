@@ -75,6 +75,10 @@ public class SearchProgressTest {
             // 启动新一轮搜索并隔离旧请求结果。
             model.searchContent(sites, "test", false);
             assertEquals(Integer.valueOf(2), model.searchRemaining.getValue());
+            // 按当前评分和本轮初始顺序比较来源。
+            assertTrue(model.compareSearchPriority(sites.get(0), sites.get(1)) < 0);
+            // 按当前评分和本轮初始顺序比较来源。
+            assertTrue(model.compareSearchPriority(sites.get(1), mock(Site.class)) < 0);
             tasks.get(0).run();
             assertEquals(Integer.valueOf(1), model.searchRemaining.getValue());
             Runnable old = tasks.get(1);
@@ -89,6 +93,8 @@ public class SearchProgressTest {
             assertEquals(Integer.valueOf(0), model.searchRemaining.getValue());
             // 取消旧搜索并使其迟到结果失效。
             model.stopSearch();
+            // 按当前评分和本轮初始顺序比较来源。
+            assertEquals(0, model.compareSearchPriority(sites.get(0), sites.get(1)));
             assertEquals(Integer.valueOf(0), model.searchRemaining.getValue());
         } finally {
             ArchTaskExecutor.getInstance().setDelegate(null);
@@ -133,6 +139,11 @@ public class SearchProgressTest {
             SiteViewModel model = new SiteViewModel();
             // 启动新一轮搜索并隔离旧请求结果。
             model.searchContent(List.of(low, high, unknown), "test", true);
+            List<Site> candidates = List.of(low, unknown, high);
+            // 查找当前可用的最高评分候选。
+            assertEquals(-1, model.bestSitePosition(0, candidates::get));
+            // 查找当前可用的最高评分候选。
+            assertEquals(2, model.bestSitePosition(candidates.size(), candidates::get));
             tasks.get(1).run();
             // 判断更高优先级来源是否仍在搜索。
             assertTrue(model.hasPendingBefore(low));

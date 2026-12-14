@@ -19,6 +19,7 @@ import okhttp3.HttpUrl;
 import okhttp3.Response;
 
 public class Decoder {
+    private static final Pattern MARKER = Pattern.compile("[A-Za-z0-9]{8}\\*\\*");
 
     private static final Pattern JS_URI = Pattern.compile("\"(\\.|\\.\\.)/(.?|.+?)\\.js\\?(.?|.+?)\"");
 
@@ -74,14 +75,16 @@ public class Decoder {
     }
 
     private static String base64(String data) {
+        // 截取首个标记后的编码内容。
         String extract = extract(data);
         if (extract.isEmpty()) return data;
         return new String(Base64.decode(extract, Base64.DEFAULT));
     }
 
+    // 截取首个标记后的编码内容。
     private static String extract(String data) {
-        Matcher matcher = Pattern.compile("[A-Za-z0-9]{8}\\*\\*").matcher(data);
-        return matcher.find() ? data.substring(data.indexOf(matcher.group()) + 10) : "";
+        Matcher matcher = MARKER.matcher(data);
+        return matcher.find() ? data.substring(matcher.end()) : "";
     }
 
     private static String padEnd(String key) {

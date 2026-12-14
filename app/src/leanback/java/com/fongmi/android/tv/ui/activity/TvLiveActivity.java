@@ -38,7 +38,6 @@ import com.fongmi.android.tv.bean.Group;
 import com.fongmi.android.tv.bean.Keep;
 import com.fongmi.android.tv.bean.Live;
 import com.fongmi.android.tv.bean.Result;
-import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.databinding.TvActivityLiveBinding;
 import com.fongmi.android.tv.event.ActionEvent;
 import com.fongmi.android.tv.event.ErrorEvent;
@@ -50,6 +49,7 @@ import com.fongmi.android.tv.impl.CustomTarget;
 import com.fongmi.android.tv.impl.LiveCallback;
 import com.fongmi.android.tv.impl.PassCallback;
 import com.fongmi.android.tv.model.LiveViewModel;
+import com.fongmi.android.tv.player.PlaybackSupport;
 import com.fongmi.android.tv.player.Players;
 import com.fongmi.android.tv.player.PlaybackRetry;
 import com.fongmi.android.tv.player.Source;
@@ -361,8 +361,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         for (int i = 0; i < mChannelAdapter.size(); i++) ((Channel) mChannelAdapter.get(i)).setSelected(mChannel);
         // 在电视列表中刷新全部项目。
         TvRecyclerUi.notifyItemsChanged(mBinding.channel, mChannelAdapter);
-        // 播放前避开用户标记并处理线路耗尽。
-        fetch();
+        // 过滤屏蔽线路后请求直播或回看。
+        fetch(null);
     }
 
     // 更新电视直播选中状态。
@@ -404,8 +404,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
             // 用户继续播放时恢复等待中的重试。
             mRetry.resume();
             mFailedLines.clear();
-            // 播放前避开用户标记并处理线路耗尽。
-            fetch();
+            // 过滤屏蔽线路后请求直播或回看。
+            fetch(null);
             setInfo();
         });
     }
@@ -654,14 +654,14 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         // 用户继续播放时恢复等待中的重试。
         mRetry.resume();
         if (item.isSelected()) {
-            // 回看播放前避开内容不符的地址。
+            // 过滤屏蔽线路后请求直播或回看。
             fetch(item);
         } else if (mChannel.hasCatchup()) {
             mBinding.widget.title.setText(getString(R.string.detail_title, mChannel.getShow(), item.getTitle()));
             Notify.show(getString(R.string.play_ready, item.getTitle()));
             // 更新电视直播选中状态。
             setActivated(item);
-            // 回看播放前避开内容不符的地址。
+            // 过滤屏蔽线路后请求直播或回看。
             fetch(item);
         }
     }
@@ -739,37 +739,23 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         if (mChannel != null && mChannel.getTvgId().equals(epg.getKey())) setEpg();
     }
 
-    // 回看播放前避开内容不符的地址。
+    // 过滤屏蔽线路后请求直播或回看。
     private void fetch(EpgData item) {
         // 成功播放或切换目标后清除旧重试。
         mRetry.cancel();
         mRetryEpg = item;
-        if (mChannel == null) return;
         // 确保当前线路未被标记且保留恢复入口。
-        if (!prepareLine()) return;
+        if (mChannel == null || !prepareLine()) return;
         mLineSuccessRecorded = false;
         mLineFailureRecorded = false;
-        mViewModel.getUrl(mChannel, item);
+        if (item == null) {
+            LiveConfig.get().setKeep(mChannel);
+            mViewModel.getUrl(mChannel);
+        } else mViewModel.getUrl(mChannel, item);
         mPlayers.clear();
         mPlayers.stop();
-        hideUI();
-    }
-
-    // 播放前避开用户标记并处理线路耗尽。
-    private void fetch() {
-        // 成功播放或切换目标后清除旧重试。
-        mRetry.cancel();
-        mRetryEpg = null;
-        if (mChannel == null) return;
-        // 确保当前线路未被标记且保留恢复入口。
-        if (!prepareLine()) return;
-        mLineSuccessRecorded = false;
-        mLineFailureRecorded = false;
-        LiveConfig.get().setKeep(mChannel);
-        mViewModel.getUrl(mChannel);
-        mPlayers.clear();
-        mPlayers.stop();
-        showProgress();
+        if (item == null) showProgress();
+        else hideUI();
     }
 
     // 播放未屏蔽线路并同步直播自动恢复设置。
@@ -914,8 +900,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
                 setLive(getHome());
                 break;
             case PLAYER:
-                // 播放前避开用户标记并处理线路耗尽。
-                fetch();
+                // 过滤屏蔽线路后请求直播或回看。
+                fetch(null);
                 break;
         }
     }
@@ -995,20 +981,10 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
             SourceRating.recordLine(mChannel.getCurrent(), false);
             mLineFailureRecorded = true;
         }
-        Track.delete(mPlayers.getUrl());
-        // 获取当前事件携带的原始异常。
-        Throwable error = event.getError();
-        boolean timeout = event.getType() == ErrorEvent.Type.TIMEOUT || getString(R.string.error_play_timeout).equals(event.getMsg());
-        if (timeout) showProgress();
-        // 隐藏可自动恢复的提示并保留其他屏幕错误。
-        else showError(event.getMsg(), error);
-        mPlayers.resetTrack();
-        mPlayers.reset();
-        mPlayers.stop();
-        // 超时等待后恢复，暂停时保留恢复入口。
-        if (timeout || !mRetry.active()) mRetry.schedule(this::startFlow);
-        // 失败后切换线路，耗尽后延迟重开一轮。
-        else startFlow();
+        // 清除失效轨道并区分超时与其他错误。
+        boolean timeout = PlaybackSupport.reportFailure(this, mPlayers, event, this::showProgress, this::showError);
+        // 重置失败的播放并按原时机恢复。
+        PlaybackSupport.recover(mPlayers, mRetry, timeout, this::startFlow);
     }
 
     // 失败后切换线路，耗尽后延迟重开一轮。
@@ -1025,15 +1001,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
             scheduleRetry();
             return;
         }
-        // 获取设备内共享的来源状态表。
-        SourceHealth health = SourceHealth.get();
-        // 记录失败并淘汰最早的状态。
-        health.fail(mChannel.getCurrent());
-        mFailedLines.add(mChannel.getCurrent());
-        // 获取设备共享的直播线路标记。
-        LiveLineStore store = LiveLineStore.get();
-        // 选择可用的最高评分线路并保持同分顺序。
-        int next = store.best(mChannel.getUrls(), mChannel.getLine(), url -> !mFailedLines.contains(url));
+        // 记录失败线路并选择本轮剩余的最佳线路。
+        int next = PlaybackSupport.nextAfterFailure(mChannel, mFailedLines);
         if (next < 0) {
             // 延迟重试当前频道并保留回看目标。
             scheduleRetry();
@@ -1041,8 +1010,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         }
         mChannel.setLine(next);
         showInfo();
-        // 继续播放当前直播或回看目标。
-        fetchCurrent();
+        // 过滤屏蔽线路后请求直播或回看。
+        fetch(mRetryEpg);
     }
 
     // 延迟重试当前频道并保留回看目标。
@@ -1056,16 +1025,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
     private void retryPlayback() {
         if (mChannel == null) return;
         mFailedLines.clear();
-        // 继续播放当前直播或回看目标。
-        fetchCurrent();
-    }
-
-    // 继续播放当前直播或回看目标。
-    private void fetchCurrent() {
-        // 回看播放前避开内容不符的地址。
-        if (mRetryEpg != null) fetch(mRetryEpg);
-        // 播放前避开用户标记并处理线路耗尽。
-        else fetch();
+        // 过滤屏蔽线路后请求直播或回看。
+        fetch(mRetryEpg);
     }
 
     private void prevChannel() {
@@ -1115,8 +1076,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         int position = mChannel.getData().getSelected() + 1;
         boolean hasNext = position <= current && position > 0;
         if (hasNext) onItemClick(mChannel.getData().getList().get(position));
-        // 播放前避开用户标记并处理线路耗尽。
-        else fetch();
+        // 过滤屏蔽线路后请求直播或回看。
+        else fetch(null);
     }
 
     // 反向轮换时避开用户标记的错误内容线路。
@@ -1134,8 +1095,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         mRetry.resume();
         mFailedLines.clear();
         showInfo();
-        // 播放前避开用户标记并处理线路耗尽。
-        fetch();
+        // 过滤屏蔽线路后请求直播或回看。
+        fetch(null);
     }
 
     // 手动轮换时避开用户标记的错误内容线路。
@@ -1154,8 +1115,8 @@ public class TvLiveActivity extends BaseActivity implements GroupPresenter.OnCli
         mFailedLines.clear();
         if (show) showInfo();
         else setInfo();
-        // 播放前避开用户标记并处理线路耗尽。
-        fetch();
+        // 过滤屏蔽线路后请求直播或回看。
+        fetch(null);
     }
 
     private void seek(long time) {

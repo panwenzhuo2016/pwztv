@@ -40,10 +40,18 @@ public final class SourceProbeStore {
                 + "\n" + live.getJar() + "\n" + (headers == null ? "" : new TreeMap<>(headers)));
     }
 
+    // 提取线路地址并忽略展示名称。
+    static String address(String route) {
+        if (route == null) return "";
+        int end = route.indexOf('$');
+        return end < 0 ? route : route.substring(0, end);
+    }
+
     // 根据播放地址定位线路检测记录。
     public static String lineKey(String route) {
         // 按来源类型及配置生成独立检测标识。
-        return key("line", route == null ? "" : route.split("\\$", 2)[0]);
+        // 提取线路地址并忽略展示名称。
+        return key("line", address(route));
     }
 
     // 读取检测分数，未检测返回负数。

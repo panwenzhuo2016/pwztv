@@ -11,6 +11,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Catchup {
+    private static final Pattern TAG = Pattern.compile("\\{([^}]+)\\}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("(\\$?\\{[^}]*\\})");
 
     @SerializedName("type")
     private String type;
@@ -102,15 +104,18 @@ public class Catchup {
         return url + result;
     }
 
+    // 替换回看地址中的时间占位符。
     public String format(String url, EpgData data) {
         String result = getSource();
-        Matcher matcher = Pattern.compile("(\\$?\\{[^}]*\\})").matcher(result);
+        Matcher matcher = PLACEHOLDER.matcher(result);
+        // 根据时间标签生成回看参数。
         while (matcher.find()) result = result.replace(matcher.group(1), format(matcher.group(1), data.getStartTime(), data.getEndTime()));
         return isDefault() ? result : append(url, result);
     }
 
+    // 根据时间标签生成回看参数。
     private String format(String group, long start, long end) {
-        Matcher matcher = Pattern.compile("\\{([^}]+)\\}").matcher(group);
+        Matcher matcher = TAG.matcher(group);
         if (!matcher.find()) return "";
         String tag = matcher.group(1);
         if (tag.startsWith("(b")) return new SimpleDateFormat(tag.split("\\)")[1], Locale.getDefault()).format(start);

@@ -1,7 +1,17 @@
 package com.fongmi.android.tv.player;
 
+import android.content.Context;
+
+import com.fongmi.android.tv.R;
+import com.fongmi.android.tv.bean.Track;
+import com.fongmi.android.tv.event.ErrorEvent;
+import com.fongmi.android.tv.api.source.LiveLineStore;
+import com.fongmi.android.tv.api.source.SourceHealth;
+import com.fongmi.android.tv.bean.Channel;
+
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 
 public final class PlaybackSupport {
@@ -21,5 +31,33 @@ public final class PlaybackSupport {
         if (url == null) return false;
         String value = url.trim();
         return P2P_SCHEME.matcher(value).find() || TORRENT.matcher(value).matches();
+    }
+
+    // 清除失效轨道并区分超时与其他错误。
+    public static boolean reportFailure(Context context, Players players, ErrorEvent event,
+                                        Runnable progress, BiConsumer<String, Throwable> showError) {
+        Track.delete(players.getUrl());
+        Throwable error = event.getError();
+        boolean timeout = event.getType() == ErrorEvent.Type.TIMEOUT || context.getString(R.string.error_play_timeout).equals(event.getMsg());
+        if (timeout) progress.run();
+        else showError.accept(event.getMsg(), error);
+        return timeout;
+    }
+
+    // 重置失败的播放并按原时机恢复。
+    public static void recover(Players players, PlaybackRetry retry, boolean timeout, Runnable startFlow) {
+        players.resetTrack();
+        players.reset();
+        players.stop();
+        if (timeout || !retry.active()) retry.schedule(startFlow);
+        else startFlow.run();
+    }
+
+    // 记录失败线路并选择本轮剩余的最佳线路。
+    public static int nextAfterFailure(Channel channel, Set<String> failed) {
+        String current = channel.getCurrent();
+        SourceHealth.get().fail(current);
+        failed.add(current);
+        return LiveLineStore.get().best(channel.getUrls(), channel.getLine(), url -> !failed.contains(url));
     }
 }

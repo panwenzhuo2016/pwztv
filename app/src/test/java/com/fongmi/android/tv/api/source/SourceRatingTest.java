@@ -94,6 +94,10 @@ public class SourceRatingTest {
             SourceRating.record(site, false, true);
             // 读取来源的本机评分，未评分返回负数。
             assertEquals(77, SourceRating.score(site));
+            clearInvocations(site);
+            // 在来源名称后显示本机样本评分。
+            assertTrue(SourceRating.label(site).endsWith(" [77]"));
+            verify(site, times(1)).getHeader();
             // 按评分降序排列并保留同分来源原顺序。
             assertEquals(List.of(site, other), SourceRating.order(List.of(other, site)));
             // 防止同一来源重复安排检测。

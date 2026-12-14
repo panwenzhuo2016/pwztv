@@ -49,7 +49,6 @@ import com.fongmi.android.tv.bean.Parse;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Sub;
-import com.fongmi.android.tv.bean.Track;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.TvActivityVideoBinding;
 import com.fongmi.android.tv.db.AppDatabase;
@@ -59,6 +58,7 @@ import com.fongmi.android.tv.event.PlayerEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.CustomTarget;
 import com.fongmi.android.tv.model.SiteViewModel;
+import com.fongmi.android.tv.player.PlaybackSupport;
 import com.fongmi.android.tv.player.Players;
 import com.fongmi.android.tv.player.PlaybackRetry;
 import com.fongmi.android.tv.player.exo.ExoUtil;
@@ -1310,27 +1310,15 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
             SourceRating.record(getSite(), true, false);
             mRatedPlayback = null;
         }
-        Track.delete(mPlayers.getUrl());
-        // 获取当前事件携带的原始异常。
-        Throwable error = event.getError();
-        boolean timeout = event.getType() == ErrorEvent.Type.TIMEOUT || getString(R.string.error_play_timeout).equals(event.getMsg());
-        if (timeout) showProgress();
-        // 隐藏可自动恢复的提示并保留其他屏幕错误。
-        else showError(event.getMsg(), error);
+        // 清除失效轨道并区分超时与其他错误。
+        boolean timeout = PlaybackSupport.reportFailure(this, mPlayers, event, this::showProgress, this::showError);
         mClock.setCallback(null);
         if (mHistory != null) {
             // 保存有效播放进度且忽略新线路未加载时的零值。
             VideoRecovery.remember(mFallback, mHistory, mPlayers.getPosition(), mPlayers.getDuration(), getFlag().getEpisodes().size() == 1);
         }
-        mPlayers.resetTrack();
-        mPlayers.reset();
-        mPlayers.stop();
-        // 判断是否允许自动恢复当前播放。
-        if (timeout || !mRetry.active()) {
-            // 延迟启动下一轮且始终只保留一个重试任务。
-            mRetry.schedule(this::startFlow);
-        // 按用户设置切换解析线路或跨站找片。
-        } else startFlow();
+        // 重置失败的播放并按原时机恢复。
+        PlaybackSupport.recover(mPlayers, mRetry, timeout, this::startFlow);
     }
 
     // 按用户设置切换解析线路或跨站找片。
@@ -1433,6 +1421,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         mFallback.target(keyword, "");
         setAutoMode(auto);
         setInitAuto(auto);
+        // 搜索符合当前换站模式的来源。
         startSearch(keyword);
         if (auto) {
             // 按指定等待时间保留唯一的下一轮任务。
@@ -1441,20 +1430,11 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         mBinding.part.setTag(keyword);
     }
 
-    // 自动换站跳过关闭换源或冷却中的站点。
-    private boolean isPass(Site item) {
-        if (isAutoMode() && item.getChangeable() == 2) return false;
-        // 获取设备内共享的来源状态表。
-        // 冷却结束后允许重新尝试来源。
-        // 轮询重试时允许重新探测上一轮冷却中的站点。
-        if (isAutoMode() && !mFallback.isRetrying() && !SourceHealth.get().available("vod:" + item.getKey())) return false;
-        return item.isSearchable();
-    }
-
+    // 搜索符合当前换站模式的来源。
     private void startSearch(String keyword) {
         mQuickAdapter.clear();
-        List<Site> sites = new ArrayList<>();
-        for (Site site : VodConfig.get().getSites()) if (isPass(site)) sites.add(site);
+        // 按当前换站模式筛选可搜索来源。
+        List<Site> sites = VideoRecovery.candidates(VodConfig.get().getSites(), isAutoMode(), mFallback);
         mViewModel.searchContent(sites, keyword, true);
     }
 
@@ -1506,14 +1486,8 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
 
     // 查找当前可用的最高评分候选。
     private int bestSitePosition() {
-        int best = -1;
-        for (int index = 0; index < mQuickAdapter.size(); index++) {
-            Vod item = (Vod) mQuickAdapter.get(index);
-            if (best < 0) best = index;
-            // 按当前评分和本轮初始顺序比较来源。
-            else if (mViewModel.compareSearchPriority(item.getSite(), ((Vod) mQuickAdapter.get(best)).getSite()) < 0) best = index;
-        }
-        return best;
+        // 查找当前可用的最高评分候选。
+        return mViewModel.bestSitePosition(mQuickAdapter.size(), i -> ((Vod) mQuickAdapter.get(i)).getSite());
     }
 
     // 高优先级来源完成后尝试自动选源。

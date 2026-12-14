@@ -15,6 +15,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 
 public final class SourceRating {
     private static final int MAX_SAMPLES = 50;
@@ -55,10 +56,8 @@ public final class SourceRating {
         FailureGuard.run("live.rating.write", () -> {
             synchronized (LOCK) {
                 SharedPreferences prefs = Prefers.getPrefers();
-                int ok = prefs.getInt(key + "_ok", 0), bad = prefs.getInt(key + "_bad", 0);
-                if (ok + bad >= MAX_SAMPLES) { ok = (ok + 1) / 2; bad = (bad + 1) / 2; }
-                if (success) ok++; else bad++;
-                prefs.edit().putInt(key + "_ok", ok).putInt(key + "_bad", bad).apply();
+                // 按样本上限更新成功和失败次数。
+                recordSample(prefs, key + "_ok", key + "_bad", success);
             }
         });
     }
@@ -66,15 +65,18 @@ public final class SourceRating {
     // 读取直播订阅评分，未评分返回负数。
     public static int score(Live live) {
         if (live == null || live.getName().isEmpty()) return -1;
-        // 查询来源是否等待或正在检测。
-        if (SourceProbeStore.pending(SourceProbeStore.key(live))) return -1;
-        // 读取检测状态。
-        int status = SourceProbeStore.status(SourceProbeStore.key(live));
-        if (status == SourceProbeStore.INCOMPLETE || status == SourceProbeStore.UNSUPPORTED) return -1;
+        // 复用检测标识读取当前评分。
+        return score(live, SourceProbeStore.key(live));
+    }
+
+    // 复用检测标识读取当前评分。
+    private static int score(Live live, String probeKey) {
+        // 排除待检测、不完整及不支持的来源。
+        if (unrated(probeKey)) return -1;
         // 使用独立命名空间区分直播订阅与线路。
         int observed = liveScore(liveKey("source", live.getName() + "\n" + live.getUrl() + "\n" + live.getApi()));
         // 组合检测分和实际使用分。
-        return combined(SourceProbeStore.score(SourceProbeStore.key(live)), observed);
+        return combined(SourceProbeStore.score(probeKey), observed);
     }
 
     // 记录直播订阅加载结果。
@@ -87,8 +89,8 @@ public final class SourceRating {
     // 读取直播线路评分，忽略展示名称。
     public static int lineScore(String route) {
         if (route == null || route.isEmpty()) return -1;
-        // 读取直播订阅或线路的播放成功率。
-        int observed = liveScore(liveKey("line", route.split("\\$", 2)[0]));
+        // 提取线路地址并忽略展示名称。
+        int observed = liveScore(liveKey("line", SourceProbeStore.address(route)));
         // 组合检测分和实际使用分。
         return combined(SourceProbeStore.score(SourceProbeStore.lineKey(route)), observed);
     }
@@ -96,15 +98,17 @@ public final class SourceRating {
     // 记录直播线路播放结果。
     public static void recordLine(String route, boolean success) {
         if (route == null || route.isEmpty()) return;
-        // 保存直播订阅或线路的一次有效样本。
-        recordLive(liveKey("line", route.split("\\$", 2)[0]), success);
+        // 提取线路地址并忽略展示名称。
+        recordLive(liveKey("line", SourceProbeStore.address(route)), success);
     }
 
     // 为直播名称追加本机评分。
     public static String label(Live live) {
         if (live == null || live.getName().isEmpty()) return "";
-        // 展示来源检测状态和当前评分。
-        return probeLabel(live.getName(), SourceProbeStore.key(live), score(live));
+        // 根据直播配置定位检测记录。
+        String key = SourceProbeStore.key(live);
+        // 复用检测标识读取当前评分。
+        return probeLabel(live.getName(), key, score(live, key));
     }
 
     // 为线路名称追加本机评分。
@@ -116,6 +120,13 @@ public final class SourceRating {
     // 将分数格式化为统一的来源标签。
     private static String label(String name, int score) {
         return name + " [" + (score < 0 ? "--" : Integer.toString(score)) + "]";
+    }
+
+    // 排除待检测、不完整及不支持的来源。
+    private static boolean unrated(String key) {
+        if (SourceProbeStore.pending(key)) return true;
+        int status = SourceProbeStore.status(key);
+        return status == SourceProbeStore.INCOMPLETE || status == SourceProbeStore.UNSUPPORTED;
     }
 
     // 组合检测分和实际使用分。
@@ -166,10 +177,15 @@ public final class SourceRating {
 
     // 按评分降序排列直播订阅且保留同分顺序。
     public static List<Live> orderLives(List<Live> lives) {
-        List<Live> result = new ArrayList<>(lives);
-        Map<Live, Integer> scores = new IdentityHashMap<>();
-        // 读取直播订阅评分，未评分返回负数。
-        for (Live live : result) scores.put(live, score(live));
+        // 每个来源取一次分并稳定降序排列。
+        return ranked(lives, SourceRating::score);
+    }
+
+    // 每个来源取一次分并稳定降序排列。
+    private static <T> List<T> ranked(List<T> items, ToIntFunction<T> score) {
+        List<T> result = new ArrayList<>(items);
+        Map<T, Integer> scores = new IdentityHashMap<>(items.size());
+        for (T item : result) scores.put(item, score.applyAsInt(item));
         result.sort((left, right) -> Integer.compare(scores.get(right), scores.get(left)));
         return result;
     }
@@ -184,11 +200,14 @@ public final class SourceRating {
     // 读取来源的本机评分，未评分返回负数。
     public static int score(Site site) {
         if (site == null || site.getKey().isEmpty() || "all".equals(site.getKey())) return -1;
-        // 查询来源是否等待或正在检测。
-        if (SourceProbeStore.pending(SourceProbeStore.key(site))) return -1;
-        // 读取检测状态。
-        int status = SourceProbeStore.status(SourceProbeStore.key(site));
-        if (status == SourceProbeStore.INCOMPLETE || status == SourceProbeStore.UNSUPPORTED) return -1;
+        // 复用检测标识读取当前评分。
+        return score(site, SourceProbeStore.key(site));
+    }
+
+    // 复用检测标识读取当前评分。
+    private static int score(Site site, String probeKey) {
+        // 排除待检测、不完整及不支持的来源。
+        if (unrated(probeKey)) return -1;
         int[] result = {-1};
         // 隔离可恢复异常并返回是否完成当前操作。
         FailureGuard.run("source.rating.read", () -> {
@@ -202,16 +221,16 @@ public final class SourceRating {
             }
         });
         // 组合检测分和实际使用分。
-        return combined(SourceProbeStore.score(SourceProbeStore.key(site)), result[0]);
+        return combined(SourceProbeStore.score(probeKey), result[0]);
     }
 
     // 在来源名称后显示本机样本评分。
     public static String label(Site site) {
         if (site == null || site.getKey().isEmpty() || "all".equals(site.getKey())) return site == null ? "" : site.getName();
-        // 读取来源的本机评分，未评分返回负数。
-        int result = score(site);
-        // 展示来源检测状态和当前评分。
-        return probeLabel(site.getName(), SourceProbeStore.key(site), result);
+        // 根据点播配置定位检测记录。
+        String key = SourceProbeStore.key(site);
+        // 复用检测标识读取当前评分。
+        return probeLabel(site.getName(), key, score(site, key));
     }
 
     // 为历史来源名称追加当前可查到的评分。
@@ -219,20 +238,16 @@ public final class SourceRating {
         if (name == null || name.isEmpty()) return "";
         // 读取来源的本机评分，未评分返回负数。
         if (site == null || site.getKey().isEmpty()) return label(name, -1);
-        // 展示来源检测状态和当前评分。
-        return probeLabel(name, SourceProbeStore.key(site), score(site));
+        // 根据点播配置定位检测记录。
+        String key = SourceProbeStore.key(site);
+        // 复用检测标识读取当前评分。
+        return probeLabel(name, key, "all".equals(site.getKey()) ? -1 : score(site, key));
     }
 
     // 按评分降序排列并保留同分来源原顺序。
     public static List<Site> order(List<Site> sites) {
-        List<Site> ordered = new ArrayList<>(sites);
-        Map<Site, Integer> scores = new IdentityHashMap<>();
-        for (Site site : ordered) {
-            // 读取来源的本机评分，未评分返回负数。
-            scores.put(site, score(site));
-        }
-        ordered.sort((left, right) -> Integer.compare(scores.get(right), scores.get(left)));
-        return ordered;
+        // 每个来源取一次分并稳定降序排列。
+        return ranked(sites, SourceRating::score);
     }
 
     // 记录搜索或播放样本并限制历史权重。
@@ -243,15 +258,20 @@ public final class SourceRating {
             synchronized (LOCK) {
                 // 用来源配置生成不含地址明文的评分标识。
                 String key = prefix(site) + (playback ? "_p" : "_s");
-                SharedPreferences prefs = Prefers.getPrefers();
-                int ok = prefs.getInt(key + "o", 0), bad = prefs.getInt(key + "f", 0);
-                if (ok + bad >= MAX_SAMPLES) {
-                    ok = (ok + 1) / 2;
-                    bad = (bad + 1) / 2;
-                }
-                if (success) ok++; else bad++;
-                prefs.edit().putInt(key + "o", ok).putInt(key + "f", bad).apply();
+                // 按样本上限更新成功和失败次数。
+                recordSample(Prefers.getPrefers(), key + "o", key + "f", success);
             }
         });
+    }
+
+    // 按样本上限更新成功和失败次数。
+    private static void recordSample(SharedPreferences prefs, String okKey, String badKey, boolean success) {
+        int ok = prefs.getInt(okKey, 0), bad = prefs.getInt(badKey, 0);
+        if (ok + bad >= MAX_SAMPLES) {
+            ok = (ok + 1) / 2;
+            bad = (bad + 1) / 2;
+        }
+        if (success) ok++; else bad++;
+        prefs.edit().putInt(okKey, ok).putInt(badKey, bad).apply();
     }
 }

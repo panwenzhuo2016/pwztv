@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.function.IntFunction;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
@@ -54,7 +55,7 @@ public class SiteViewModel extends ViewModel {
     private final AtomicInteger taskId;
     private Future<Result> future;
     private final AtomicInteger searchGeneration = new AtomicInteger();
-    private List<Site> searchOrder = List.of();
+    private final HashMap<Site, Integer> searchRanks = new HashMap<>();
     private final List<Site> searchPending = new ArrayList<>();
 
     public final MutableLiveData<Result> result;
@@ -323,6 +324,7 @@ public class SiteViewModel extends ViewModel {
                 result.setFlag(flag);
                 result.setHeader(site.getHeader());
                 result.setPlayUrl(site.getPlayUrl());
+                // 先应用排除规则再识别视频地址。
                 result.setParse(Sniffer.isVideoFormat(id) && result.getPlayUrl().isEmpty() ? 0 : 1);
                 // 解析播放地址并明确拒绝已移除的协议。
                 result.setUrl(Source.get().fetch(result));
@@ -338,7 +340,8 @@ public class SiteViewModel extends ViewModel {
         stopSearch();
         int generation = searchGeneration.get();
         // 按评分降序排列并保留同分来源原顺序。
-        searchOrder = SourceRating.order(sites);
+        List<Site> searchOrder = SourceRating.order(sites);
+        for (int i = 0; i < searchOrder.size(); i++) searchRanks.putIfAbsent(searchOrder.get(i), i);
         searchPending.addAll(searchOrder);
         searchRemaining.setValue(searchOrder.size());
         // 后台搜索并仅发布本轮有效结果。
@@ -377,9 +380,18 @@ public class SiteViewModel extends ViewModel {
         int rightScore = SourceRating.score(right);
         int comparison = Integer.compare(rightScore, leftScore);
         if (comparison != 0) return comparison;
-        int leftIndex = searchOrder.indexOf(left), rightIndex = searchOrder.indexOf(right);
-        return Integer.compare(leftIndex < 0 ? Integer.MAX_VALUE : leftIndex,
-                rightIndex < 0 ? Integer.MAX_VALUE : rightIndex);
+        return Integer.compare(searchRanks.getOrDefault(left, Integer.MAX_VALUE),
+                searchRanks.getOrDefault(right, Integer.MAX_VALUE));
+    }
+
+    // 查找当前可用的最高评分候选。
+    public int bestSitePosition(int count, IntFunction<Site> sites) {
+        int best = -1;
+        for (int i = 0; i < count; i++) {
+            // 按当前评分和本轮初始顺序比较来源。
+            if (best < 0 || compareSearchPriority(sites.apply(i), sites.apply(best)) < 0) best = i;
+        }
+        return best;
     }
 
     // 判断更高优先级来源是否仍在搜索。
@@ -484,7 +496,7 @@ public class SiteViewModel extends ViewModel {
         searchGeneration.incrementAndGet();
         searchFuture.forEach(future -> future.cancel(true));
         searchFuture.clear();
-        searchOrder = List.of();
+        searchRanks.clear();
         searchPending.clear();
         searchRemaining.setValue(0);
     }
