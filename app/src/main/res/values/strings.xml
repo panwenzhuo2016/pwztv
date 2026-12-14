@@ -2,6 +2,7 @@
 
     <!-- App -->
     <string name="app_name">TV</string>
+    <string name="search_remaining">Searching %1$d</string>
 
     <!-- Live -->
     <string name="live_pass">Pass</string>

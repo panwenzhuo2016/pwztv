@@ -12,6 +12,7 @@ import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
 import com.fongmi.android.tv.api.source.HomeLoader;
 import com.fongmi.android.tv.api.source.SourceHealth;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.Config;
 import com.fongmi.android.tv.bean.Result;
@@ -57,6 +58,7 @@ public class SiteViewModel extends ViewModel {
     public final MutableLiveData<Result> result;
     public final MutableLiveData<Result> player;
     public final MutableLiveData<Result> search;
+    public final MutableLiveData<Integer> searchRemaining;
     public final MutableLiveData<Result> action;
 
     public SiteViewModel() {
@@ -64,6 +66,7 @@ public class SiteViewModel extends ViewModel {
         result = new MutableLiveData<>();
         player = new MutableLiveData<>();
         search = new MutableLiveData<>();
+        searchRemaining = new MutableLiveData<>(0);
         action = new MutableLiveData<>();
         searchFuture = new ArrayList<>();
         executor = Executors.newSingleThreadExecutor();
@@ -326,14 +329,31 @@ public class SiteViewModel extends ViewModel {
         // 取消旧搜索并使其迟到结果失效。
         stopSearch();
         int generation = searchGeneration.get();
+        searchRemaining.setValue(sites.size());
         // 后台搜索并仅发布本轮有效结果。
         sites.forEach(site -> searchFuture.add(App.submitSearch(SearchTask.create(this, site, keyword, quick).run(generation))));
     }
 
     // 仅在当前搜索轮次发布异步返回结果。
-    public void publishSearch(int generation, Result result) {
+    public void publishSearch(int generation, Result result, Site site, Boolean matched) {
         App.post(() -> {
-            if (generation == searchGeneration.get()) search.setValue(result);
+            if (generation != searchGeneration.get()) return;
+            if (matched != null) {
+                // 记录搜索或播放样本并限制历史权重。
+                SourceRating.record(site, false, matched);
+            }
+            search.setValue(result);
+        });
+    }
+
+    // 结束当前来源并更新本轮搜索进度。
+    public void finishSearch(int generation, Site site, boolean failed) {
+        App.post(() -> {
+            if (generation != searchGeneration.get()) return;
+            // 记录搜索或播放样本并限制历史权重。
+            if (failed) SourceRating.record(site, false, false);
+            Integer remaining = searchRemaining.getValue();
+            if (remaining != null && remaining > 0) searchRemaining.setValue(remaining - 1);
         });
     }
 
@@ -430,6 +450,7 @@ public class SiteViewModel extends ViewModel {
         searchGeneration.incrementAndGet();
         searchFuture.forEach(future -> future.cancel(true));
         searchFuture.clear();
+        searchRemaining.setValue(0);
     }
 
     // 销毁页面时取消首页轮次并终止请求。

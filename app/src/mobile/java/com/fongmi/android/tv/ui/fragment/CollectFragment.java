@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -17,6 +18,8 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.viewbinding.ViewBinding;
 
 import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.api.source.SourceRating;
+import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Collect;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
@@ -73,8 +76,10 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     protected void initView() {
         mScroller = new CustomScroller(this);
         setRecyclerView();
+        // 监听搜索结果和来源进度。
         setViewModel();
         setSites();
+        // 为来源名称和评分计算列表宽度。
         setWidth();
         search();
     }
@@ -99,27 +104,43 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
         ((GridLayoutManager) (mBinding.recycler.getLayoutManager())).setSpanCount(getCount());
     }
 
+    // 监听搜索结果和来源进度。
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class).init();
         mViewModel.search.observe(this, this::setCollect);
         mViewModel.result.observe(this, this::setSearch);
+        // 显示当前仍在搜索的来源数量。
+        mViewModel.searchRemaining.observe(getViewLifecycleOwner(), this::showSearchProgress);
+        if (!ResUtil.isPad()) {
+            mBinding.siteColumn.removeView(mBinding.searchStatus);
+            mBinding.siteColumn.addView(mBinding.searchStatus, 0);
+        }
     }
 
     private void setSites() {
         mSites = VodConfig.get().getSites().stream().filter(Site::isSearchable).toList();
     }
 
+    // 为来源名称和评分计算列表宽度。
     private void setWidth() {
         int width = 0;
         int space = ResUtil.dp2px(48);
         int maxWidth = ResUtil.getScreenWidth() / (getCount() + 1) - ResUtil.dp2px(40);
-        for (Site site : mSites) width = Math.max(width, ResUtil.getTextWidth(site.getName(), 14));
+        // 在来源名称后显示本机样本评分。
+        for (Site site : mSites) width = Math.max(width, ResUtil.getTextWidth(SourceRating.label(site), 14));
         int contentWidth = width + space;
         int minWidth = ResUtil.dp2px(120);
         int finalWidth = Math.max(minWidth, Math.min(contentWidth, maxWidth));
-        ViewGroup.LayoutParams params = mBinding.collect.getLayoutParams();
+        ViewGroup.LayoutParams params = mBinding.siteColumn.getLayoutParams();
         params.width = finalWidth;
-        mBinding.collect.setLayoutParams(params);
+        mBinding.siteColumn.setLayoutParams(params);
+    }
+
+    // 显示当前仍在搜索的来源数量。
+    private void showSearchProgress(Integer remaining) {
+        boolean searching = remaining != null && remaining > 0;
+        mBinding.searchStatus.setVisibility(searching ? View.VISIBLE : View.GONE);
+        if (searching) mBinding.searchRemaining.setText(getString(R.string.search_remaining, remaining));
     }
 
     private void search() {
@@ -184,6 +205,14 @@ public class CollectFragment extends BaseFragment implements MenuProvider, Colle
     public void onHiddenChanged(boolean hidden) {
         if (hidden) requireActivity().removeMenuProvider(this);
         else initMenu();
+    }
+
+    // 返回搜索结果时刷新来源评分。
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (mCollectAdapter != null) mCollectAdapter.notifyDataSetChanged();
+        if (mSearchAdapter != null) mSearchAdapter.notifyDataSetChanged();
     }
 
     @Override

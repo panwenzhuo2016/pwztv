@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.leanback.widget.Presenter;
 
 import com.fongmi.android.tv.bean.Collect;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.databinding.TvAdapterFilterBinding;
 
 public class CollectPresenter extends Presenter {
@@ -20,10 +21,12 @@ public class CollectPresenter extends Presenter {
     }
 
     @Override
+    // 绑定电视来源名称及评分。
     public void onBindViewHolder(@NonNull Presenter.ViewHolder viewHolder, Object object) {
         Collect item = (Collect) object;
         ViewHolder holder = (ViewHolder) viewHolder;
-        holder.binding.text.setText(item.getSite().getName());
+        // 在来源名称后显示本机样本评分。
+        holder.binding.text.setText(SourceRating.label(item.getSite()));
         setOnClickListener(holder, null);
     }
 

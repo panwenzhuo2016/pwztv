@@ -32,6 +32,7 @@ import androidx.viewbinding.ViewBinding;
 import com.bumptech.glide.request.transition.Transition;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.source.SourceHealth;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.api.source.SourceManifest;
 import com.fongmi.android.tv.api.source.VideoFallback;
 import com.fongmi.android.tv.api.source.VideoRecovery;
@@ -141,6 +142,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
     private View mFocus1;
     private View mFocus2;
     private String tag;
+    private String mRatedPlayback;
 
     public static void push(FragmentActivity activity, String text) {
         if (FileChooser.isValid(activity, Uri.parse(text))) file(activity, FileChooser.getPathFromUri(Uri.parse(text)));
@@ -1224,7 +1226,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
-    // 播放成功后结束本轮自动恢复。
+    // 更新播放状态并记录来源评分。
     public void onPlayerEvent(PlayerEvent event) {
         if (!event.getTag().equals(tag)) return;
         switch (event.getState()) {
@@ -1248,6 +1250,12 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
                 // 获取设备内共享的来源状态表。
                 // 成功播放后清除对应失败记录。
                 SourceHealth.get().success("vod:" + getKey());
+                String sample = getKey() + "\n" + mPlayers.getUrl();
+                if (!sample.equals(mRatedPlayback)) {
+                    // 记录搜索或播放样本并限制历史权重。
+                    SourceRating.record(getSite(), true, true);
+                    mRatedPlayback = sample;
+                }
                 break;
             case Player.STATE_ENDED:
                 checkEnded(true);
@@ -1294,6 +1302,11 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
     // 显示原始错误并保存进度启动自动恢复。
     public void onErrorEvent(ErrorEvent event) {
         if (!event.getTag().equals(tag)) return;
+        if (event.getType() == ErrorEvent.Type.TIMEOUT || event.getType() == ErrorEvent.Type.EXTRACT) {
+            // 记录搜索或播放样本并限制历史权重。
+            SourceRating.record(getSite(), true, false);
+            mRatedPlayback = null;
+        }
         Track.delete(mPlayers.getUrl());
         // 获取当前事件携带的原始异常。
         Throwable error = event.getError();

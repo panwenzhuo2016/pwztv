@@ -52,6 +52,7 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
     private FragmentSearchBinding mBinding;
     private RecordAdapter mRecordAdapter;
     private WordAdapter mWordAdapter;
+    private boolean mCollectPending;
 
     public static SearchFragment newInstance(String keyword) {
         Bundle args = new Bundle();
@@ -135,17 +136,20 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         String keyword = mBinding.keyword.getText().toString().trim();
         App.post(() -> mRecordAdapter.add(keyword), 250);
         Util.hideKeyboard(mBinding.keyword);
+        // 防止重复提交搜索结果页面。
         collect(keyword);
     }
 
+    // 防止重复提交搜索结果页面。
     private void collect(String keyword) {
         FragmentManager fm = requireActivity().getSupportFragmentManager();
         String collectTag = CollectFragment.class.getSimpleName();
-        if (fm.findFragmentByTag(collectTag) != null) return;
+        if (mCollectPending || fm.isStateSaved() || fm.findFragmentByTag(collectTag) != null) return;
         String searchTag = SearchFragment.class.getSimpleName();
         FragmentTransaction ft = fm.beginTransaction().setTransition(TRANSIT_FRAGMENT_OPEN);
         ft.add(R.id.container, CollectFragment.newInstance(keyword), collectTag);
         Optional.ofNullable(fm.findFragmentByTag(searchTag)).ifPresent(ft::hide);
+        mCollectPending = true;
         ft.setReorderingAllowed(true).addToBackStack(null).commit();
     }
 
@@ -223,15 +227,21 @@ public class SearchFragment extends BaseFragment implements MenuProvider, WordAd
         return true;
     }
 
+    // 返回搜索输入页后允许发起新搜索。
     @Override
     public void onHiddenChanged(boolean hidden) {
         if (hidden) requireActivity().removeMenuProvider(this);
-        else initMenu();
+        else {
+            mCollectPending = false;
+            initMenu();
+        }
     }
 
+    // 销毁输入页时清除待提交状态。
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        mCollectPending = false;
         requireActivity().removeMenuProvider(this);
     }
 }

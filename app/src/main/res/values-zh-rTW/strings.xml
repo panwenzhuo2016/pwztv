@@ -2,6 +2,7 @@
 
     <!-- App -->
     <string name="app_name">影視</string>
+    <string name="search_remaining">搜尋中 %1$d</string>
 
     <!-- Live -->
     <string name="live_pass">密碼</string>

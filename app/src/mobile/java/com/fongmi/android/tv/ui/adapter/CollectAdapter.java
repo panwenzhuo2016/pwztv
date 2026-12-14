@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.fongmi.android.tv.bean.Collect;
+import com.fongmi.android.tv.api.source.SourceRating;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.AdapterCollectBinding;
 
@@ -51,11 +52,13 @@ public class CollectAdapter extends BaseDiffAdapter<Collect, CollectAdapter.View
     }
 
     @Override
+    // 绑定来源名称、评分和选择状态。
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Collect item = getItem(position);
         holder.binding.text.setSelected(item.isActivated());
         holder.binding.text.setActivated(item.isActivated());
-        holder.binding.text.setText(item.getSite().getName());
+        // 在来源名称后显示本机样本评分。
+        holder.binding.text.setText(SourceRating.label(item.getSite()));
         holder.binding.text.setOnClickListener(v -> listener.onItemClick(position, item));
     }
 
