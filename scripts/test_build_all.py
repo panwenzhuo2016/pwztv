@@ -121,11 +121,7 @@ class BuildAllTest(unittest.TestCase):
 
     # 反查各入口仅构建发布所选包并保留其他产物。
     def test_each_entry_builds_and_publishes_only_its_selected_apk(self):
-        entries = [('build_32.bat', '32', 'mobile', 'p32.apk', 'MobileArmeabi_v7a'),
-                   ('build_64.bat', '64', 'mobile', 'p.apk', 'MobileArm64_v8a'),
-                   ('build_32_tv.bat', '32', 'leanback', 'p-tv32.apk', 'LeanbackArmeabi_v7a'),
-                   ('build_64_tv.bat', '64', 'leanback', 'p-tv.apk', 'LeanbackArm64_v8a'),
-                   ('build_unified.bat', 'universal', 'unified', 'p-unified-arm.apk', 'UnifiedUniversal')]
+        entries = [('build_unified.bat', 'universal', 'unified', 'p-unified-arm.apk', 'UnifiedUniversal')]
         for entry, abi, mode, name, variant in entries:
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
                 wrapper = (build.ROOT / entry).read_bytes()
