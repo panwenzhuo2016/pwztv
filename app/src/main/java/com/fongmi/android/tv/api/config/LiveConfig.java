@@ -18,7 +18,7 @@ import com.fongmi.android.tv.bean.Rule;
 import com.fongmi.android.tv.db.AppDatabase;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.server.Server;
-import com.fongmi.android.tv.ui.activity.LiveActivity;
+import com.fongmi.android.tv.ui.activity.ScreenRoutes;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.UrlUtil;
 import com.github.catvod.bean.Header;
@@ -148,6 +148,7 @@ public class LiveConfig {
         Live live = new Live(parseName(config.getUrl()), config.getUrl()).sync();
         lives = new ArrayList<>(List.of(live));
         LiveParser.text(live, text);
+        // 设置直播源并按需启动直播。
         setHome(config, live, false);
         if (taskId.get() == id) App.post(callback::success);
     }
@@ -208,12 +209,15 @@ public class LiveConfig {
         setLives(Json.safeListElement(object, "lives").stream().map(e -> Live.objectFrom(e, spider)).distinct().collect(Collectors.toCollection(ArrayList::new)));
         Map<String, Live> items = Live.findAll().stream().collect(Collectors.toMap(Live::getName, Function.identity()));
         getLives().forEach(live -> live.sync(items.get(live.getName())));
+        // 设置直播源并按需启动直播。
         setHome(config, getLives().isEmpty() ? new Live() : getLives().stream().filter(item -> item.getName().equals(config.getHome())).findFirst().orElse(getLives().get(0)), false);
     }
 
+    // 按启动设置打开直播页面。
     private void bootLive() {
         Setting.putBootLive(false);
-        LiveActivity.start(App.get());
+        // 打开直播页面。
+        ScreenRoutes.startLive(App.get());
     }
 
     public void parse(JsonObject object) {
@@ -311,16 +315,20 @@ public class LiveConfig {
     }
 
     public void setHome(Live home) {
+        // 设置直播源并按需启动直播。
         setHome(getConfig(), home, true);
     }
 
+    // 设置直播源并按需启动直播。
     private void setHome(Config config, Live live, boolean save) {
         home = live;
         home.setActivated(true);
         config.home(home.getName());
         if (save) config.save();
         getLives().forEach(item -> item.setActivated(home));
-        if (App.activity() != null && App.activity() instanceof LiveActivity) return;
+        // 判断当前页面是否为直播页。
+        if (ScreenRoutes.isLive(App.activity())) return;
+        // 按启动设置打开直播页面。
         if (!save && (home.isBoot() || Setting.isBootLive())) App.post(this::bootLive);
     }
 }

@@ -30,7 +30,7 @@ import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.databinding.TvFragmentTypeBinding;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.ui.activity.CollectActivity;
-import com.fongmi.android.tv.ui.activity.VideoActivity;
+import com.fongmi.android.tv.ui.activity.TvVideoActivity;
 import com.fongmi.android.tv.ui.adapter.BaseDiffCallback;
 import com.fongmi.android.tv.ui.base.BaseFragment;
 import com.fongmi.android.tv.ui.custom.CustomRowPresenter;
@@ -263,6 +263,7 @@ public class TypeFragment extends BaseFragment implements TvCustomScroller.Callb
     }
 
     @Override
+    // 处理电视页面点击。
     public void onItemClick(Vod item) {
         if (item.isAction()) {
             mViewModel.action(getKey(), item.getAction());
@@ -271,7 +272,8 @@ public class TypeFragment extends BaseFragment implements TvCustomScroller.Callb
             headerVisible = mBinding.recycler.isHeaderVisible();
         } else {
             if (getSite().isIndex()) CollectActivity.start(requireActivity(), item.getName());
-            else VideoActivity.start(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic(), isFolder() ? item.getName() : null);
+            // 打开电视视频播放页面。
+            else TvVideoActivity.start(requireActivity(), getKey(), item.getId(), item.getName(), item.getPic(), isFolder() ? item.getName() : null);
         }
     }
 

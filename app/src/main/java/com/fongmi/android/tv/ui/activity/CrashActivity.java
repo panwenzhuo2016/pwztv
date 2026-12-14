@@ -32,6 +32,7 @@ public class CrashActivity extends BaseActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 检查首页是否发生崩溃。
         setCrash();
     }
 
@@ -41,13 +42,15 @@ public class CrashActivity extends BaseActivity {
         mBinding.restart.setOnClickListener(v -> CustomActivityOnCrash.restartApplication(this, Objects.requireNonNull(CustomActivityOnCrash.getConfigFromIntent(getIntent()))));
     }
 
+    // 检查首页是否发生崩溃。
     private void setCrash() {
         String log = CustomActivityOnCrash.getActivityLogFromIntent(getIntent());
         if (TextUtils.isEmpty(log)) return;
         String[] lines = log.split("\n");
         for (int i = lines.length - 1; i >= 0; i--) {
             if (lines[i].isEmpty()) continue;
-            if (lines[i].contains(HomeActivity.class.getSimpleName())) {
+            // 获取首页类型。
+            if (lines[i].contains(ScreenRoutes.home().getSimpleName())) {
                 Prefers.put("crash", true);
                 break;
             }

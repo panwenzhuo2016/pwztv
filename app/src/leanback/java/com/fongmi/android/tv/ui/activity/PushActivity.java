@@ -49,12 +49,15 @@ public class PushActivity extends BaseActivity {
     @Override
     protected void initEvent() {
         mBinding.code.setOnClickListener(this::onCode);
+        // 播放电视剪贴板内容。
         mBinding.clip.setOnClickListener(this::onClip);
     }
 
+    // 播放电视剪贴板内容。
     private void onClip(View view) {
         CharSequence text = Util.getClipText();
-        if (!TextUtils.isEmpty(text)) VideoActivity.start(this, Sniffer.getUrl(text.toString()));
+        // 打开电视视频播放页面。
+        if (!TextUtils.isEmpty(text)) TvVideoActivity.start(this, Sniffer.getUrl(text.toString()));
     }
 
     private void onCode(View view) {

@@ -84,6 +84,7 @@ public class Source {
         Extractor extractor = getExtractor(uri);
         if (extractor != null) result.setParse(0);
         if (extractor instanceof Video) result.setParse(1);
+        // 解析播放地址。
         return extractor == null ? url : extractor.fetch(url);
     }
 

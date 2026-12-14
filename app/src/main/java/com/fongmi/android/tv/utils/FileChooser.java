@@ -16,7 +16,7 @@ import android.provider.MediaStore;
 import androidx.activity.result.ActivityResultLauncher;
 
 import com.fongmi.android.tv.App;
-import com.fongmi.android.tv.ui.activity.FileActivity;
+import com.fongmi.android.tv.ui.activity.ScreenRoutes;
 import com.github.catvod.utils.Path;
 
 import java.io.File;
@@ -42,13 +42,16 @@ public class FileChooser {
     }
 
     public void show(String mimeType) {
+        // 按文件类型打开文件选择器。
         show(mimeType, new String[]{"*/*"});
     }
 
     public void show(String[] mimeTypes) {
+        // 按文件类型打开文件选择器。
         show("*/*", mimeTypes);
     }
 
+    // 按文件类型打开文件选择器。
     public void show(String mimeType, String[] mimeTypes) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.setType(mimeType);
@@ -58,7 +61,8 @@ public class FileChooser {
         intent.putExtra("android.content.extra.SHOW_ADVANCED", true);
         List<ResolveInfo> resolveInfos = App.get().getPackageManager().queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY);
         if (Util.isLeanback() || resolveInfos.isEmpty() || resolveInfos.get(0).activityInfo.packageName.contains("frameworkpackagestubs")) {
-            launcher.launch(new Intent(App.get(), FileActivity.class));
+            // 获取文件选择页面类型。
+            launcher.launch(new Intent(App.get(), ScreenRoutes.file()));
         } else {
             launcher.launch(Intent.createChooser(intent, ""));
         }

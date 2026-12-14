@@ -76,7 +76,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-public class HomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener {
+public class TvHomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener {
 
     private TvActivityHomeBinding mBinding;
     private ArrayObjectAdapter mHistoryAdapter;
@@ -104,6 +104,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        // 处理电视启动动作。
         checkAction(intent);
     }
 
@@ -142,19 +143,22 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
         });
     }
 
+    // 处理电视启动动作。
     private void checkAction(Intent intent) {
         if (Intent.ACTION_SEND.equals(intent.getAction())) {
-            VideoActivity.push(this, intent.getStringExtra(Intent.EXTRA_TEXT));
+            TvVideoActivity.push(this, intent.getStringExtra(Intent.EXTRA_TEXT));
         } else if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            // 处理电视文件类型。
             PermissionUtil.requestFile(this, allGranted -> checkType(intent));
         }
     }
 
+    // 处理电视文件类型。
     private void checkType(Intent intent) {
         if ("text/plain".equals(intent.getType()) || UrlUtil.path(intent.getData()).endsWith(".m3u")) {
             loadLive("file:/" + FileChooser.getPathFromUri(intent.getData()));
         } else {
-            VideoActivity.push(this, intent.getData().toString());
+            TvVideoActivity.push(this, intent.getData().toString());
         }
     }
 
@@ -227,6 +231,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
 
     private void showContent() {
         mBinding.progressLayout.showContent();
+        // 处理电视启动动作。
         checkAction(getIntent());
         setFocus();
         setFunc();
@@ -235,8 +240,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     private void loadLive(String url) {
         LiveConfig.load(Config.find(url, 1), new Callback() {
             @Override
+            // 处理加载成功回调。
             public void success() {
-                LiveActivity.start(getActivity());
+                // 打开电视直播页面。
+                TvLiveActivity.start(getActivity());
             }
         });
     }
@@ -346,21 +353,23 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
+    // 处理电视推送事件。
     public void onServerEvent(ServerEvent event) {
         switch (event.getType()) {
             case SEARCH:
                 CollectActivity.start(this, event.getText());
                 break;
             case PUSH:
-                VideoActivity.push(this, event.getText());
+                TvVideoActivity.push(this, event.getText());
                 break;
         }
     }
 
     @Subscribe(threadMode = ThreadMode.MAIN)
+    // 处理电视投屏事件。
     public void onCastEvent(CastEvent event) {
         if (VodConfig.get().getConfig().equals(event.getConfig())) {
-            VideoActivity.cast(this, event.getHistory().save(VodConfig.getCid()));
+            TvVideoActivity.cast(this, event.getHistory().save(VodConfig.getCid()));
         } else {
             VodConfig.load(event.getConfig(), getCallback(event));
         }
@@ -373,6 +382,7 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
                 RefreshEvent.history();
                 RefreshEvent.config();
                 RefreshEvent.video();
+                // 处理电视投屏事件。
                 onCastEvent(event);
             }
 
@@ -384,13 +394,15 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     @Override
+    // 处理电视页面点击。
     public void onItemClick(Func item) {
         switch (item.getResId()) {
             case R.string.home_vod:
                 VodActivity.start(this, mResult);
                 break;
             case R.string.home_live:
-                LiveActivity.start(this);
+                // 打开电视直播页面。
+                TvLiveActivity.start(this);
                 break;
             case R.string.home_search:
                 // 打开电视搜索页面。
@@ -413,10 +425,12 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     @Override
+    // 处理电视页面点击。
     public void onItemClick(Vod item) {
         if (item.isAction()) mViewModel.action(getHome().getKey(), item.getAction());
         else if (getHome().isIndex()) CollectActivity.start(this, item.getName());
-        else VideoActivity.start(this, getHome().getKey(), item.getId(), item.getName(), item.getPic());
+        // 打开电视视频播放页面。
+        else TvVideoActivity.start(this, getHome().getKey(), item.getId(), item.getName(), item.getPic());
     }
 
     @Override
@@ -427,8 +441,10 @@ public class HomeActivity extends BaseActivity implements CustomTitleView.Listen
     }
 
     @Override
+    // 处理电视页面点击。
     public void onItemClick(History item) {
-        VideoActivity.start(this, item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
+        // 打开电视视频播放页面。
+        TvVideoActivity.start(this, item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
     }
 
     @Override

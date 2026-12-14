@@ -104,7 +104,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.stream.IntStream;
 
-public class VideoActivity extends BaseActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, ArrayPresenter.OnClickListener, Clock.Callback {
+public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Listener, TrackDialog.Listener, ArrayPresenter.OnClickListener, Clock.Callback {
 
     private TvActivityVideoBinding mBinding;
     private ViewGroup.LayoutParams mFrameParams;
@@ -143,41 +143,50 @@ public class VideoActivity extends BaseActivity implements CustomKeyDownVod.List
 
     public static void push(FragmentActivity activity, String text) {
         if (FileChooser.isValid(activity, Uri.parse(text))) file(activity, FileChooser.getPathFromUri(Uri.parse(text)));
+        // 打开电视视频播放页面。
         else start(activity, Sniffer.getUrl(text));
     }
 
     public static void file(FragmentActivity activity, String path) {
         if (TextUtils.isEmpty(path)) return;
         String name = new File(path).getName();
+        // 打开电视视频播放页面。
         start(activity, "push_agent", "file://" + path, name);
     }
 
     public static void cast(Activity activity, History history) {
+        // 打开电视视频播放页面。
         start(activity, history.getSiteKey(), history.getVodId(), history.getVodName(), history.getVodPic(), null, false, true);
     }
 
     public static void collect(Activity activity, String key, String id, String name, String pic) {
+        // 打开电视视频播放页面。
         start(activity, key, id, name, pic, null, true, false);
     }
 
     public static void start(Activity activity, String url) {
+        // 打开电视视频播放页面。
         start(activity, "push_agent", url, url);
     }
 
     public static void start(Activity activity, String key, String id, String name) {
+        // 打开电视视频播放页面。
         start(activity, key, id, name, null);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic) {
+        // 打开电视视频播放页面。
         start(activity, key, id, name, pic, null);
     }
 
     public static void start(Activity activity, String key, String id, String name, String pic, String mark) {
+        // 打开电视视频播放页面。
         start(activity, key, id, name, pic, mark, false, false);
     }
 
+    // 打开电视视频播放页面。
     public static void start(Activity activity, String key, String id, String name, String pic, String mark, boolean collect, boolean cast) {
-        Intent intent = new Intent(activity, VideoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent intent = new Intent(activity, TvVideoActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         intent.putExtra("collect", collect);
         intent.putExtra("cast", cast);
         intent.putExtra("mark", mark);

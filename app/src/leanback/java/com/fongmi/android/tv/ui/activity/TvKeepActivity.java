@@ -63,8 +63,10 @@ public class TvKeepActivity extends BaseActivity implements TvKeepAdapter.OnClic
     private void loadConfig(Config config, Keep item) {
         VodConfig.load(config, new Callback() {
             @Override
+            // 处理加载成功回调。
             public void success() {
-                VideoActivity.start(getActivity(), item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
+                // 打开电视视频播放页面。
+                TvVideoActivity.start(getActivity(), item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
                 RefreshEvent.history();
                 RefreshEvent.config();
                 RefreshEvent.video();
@@ -83,11 +85,13 @@ public class TvKeepActivity extends BaseActivity implements TvKeepAdapter.OnClic
     }
 
     @Override
+    // 处理电视页面点击。
     public void onItemClick(Keep item) {
         Config config = Config.find(item.getCid());
         if (config == null) CollectActivity.start(this, item.getVodName());
         else if (item.getCid() != VodConfig.getCid()) loadConfig(config, item);
-        else VideoActivity.start(this, item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
+        // 打开电视视频播放页面。
+        else TvVideoActivity.start(this, item.getSiteKey(), item.getVodId(), item.getVodName(), item.getVodPic());
     }
 
     @Override

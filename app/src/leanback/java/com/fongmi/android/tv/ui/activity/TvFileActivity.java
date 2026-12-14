@@ -16,7 +16,7 @@ import com.github.catvod.utils.Path;
 
 import java.io.File;
 
-public class FileActivity extends BaseActivity implements FilePresenter.OnClickListener {
+public class TvFileActivity extends BaseActivity implements FilePresenter.OnClickListener {
 
     private TvActivityFileBinding mBinding;
     private ArrayObjectAdapter mAdapter;

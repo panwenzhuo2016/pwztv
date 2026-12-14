@@ -27,7 +27,7 @@
             android:value="540" />
 
         <activity
-            android:name=".ui.activity.HomeActivity"
+            android:name=".ui.activity.TvHomeActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
@@ -101,14 +101,14 @@
             android:screenOrientation="sensorLandscape" />
 
         <activity
-            android:name=".ui.activity.LiveActivity"
+            android:name=".ui.activity.TvLiveActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape" />
 
         <activity
-            android:name=".ui.activity.VideoActivity"
+            android:name=".ui.activity.TvVideoActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation"
             android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape" />
@@ -136,7 +136,7 @@
             android:screenOrientation="sensorLandscape" />
 
         <activity
-            android:name=".ui.activity.FileActivity"
+            android:name=".ui.activity.TvFileActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:screenOrientation="sensorLandscape" />
 
@@ -149,6 +149,16 @@
             android:name=".ui.activity.SettingPlayerActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:screenOrientation="sensorLandscape" />
+
+        <activity-alias
+            android:name=".ui.activity.HomeActivity"
+            android:exported="true"
+            android:targetActivity=".ui.activity.TvHomeActivity" />
+
+        <activity-alias
+            android:name=".ui.activity.LiveActivity"
+            android:exported="true"
+            android:targetActivity=".ui.activity.TvLiveActivity" />
 
         <service
             android:name="com.android.cast.dlna.dmr.DLNARendererService"
