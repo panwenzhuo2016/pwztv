@@ -18,6 +18,9 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.DigestOutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
@@ -89,6 +92,26 @@ public final class HomeCache {
             return ContentFilter.apply(result);
         } catch (IOException | RuntimeException error) {
             SpiderDebug.log("home-cache", "key=%s,read=%s", key, error.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    // 为首页结果生成有大小上限的内容摘要。
+    public byte[] fingerprint(Result result) {
+        if (result == null) return null;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            OutputStream sink = new OutputStream() {
+                @Override public void write(int value) {}
+                @Override public void write(byte[] data, int offset, int length) {}
+            };
+            // 限制单条缓存的写入大小。
+            Writer writer = new OutputStreamWriter(new LimitedStream(new DigestOutputStream(sink, digest)), StandardCharsets.UTF_8);
+            gson.toJson(result, writer);
+            writer.flush();
+            return digest.digest();
+        } catch (IOException | RuntimeException | NoSuchAlgorithmException error) {
+            SpiderDebug.log("home-cache", "fingerprint=%s", error.getClass().getSimpleName());
             return null;
         }
     }

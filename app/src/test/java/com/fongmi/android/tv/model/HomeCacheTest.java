@@ -181,4 +181,19 @@ public class HomeCacheTest {
         String second = HomeCache.key(site, "movie", "1", Map.of("a", "b", "c", "d"));
         assertNotEquals(first, second);
     }
+    // 内容一致时摘要相同，变化时摘要不同。
+    @Test public void fingerprintDetectsHomeContentChanges() throws Exception {
+        // 使用独立目录保存有限的首页缓存。
+        HomeCache cache = new HomeCache(folder.newFolder("fingerprint"));
+        Vod first = new Vod(), same = new Vod(), changed = new Vod();
+        first.setId("one");
+        same.setId("one");
+        changed.setId("two");
+        // 为首页结果生成有大小上限的内容摘要。
+        byte[] original = cache.fingerprint(Result.list(List.of(first)));
+        // 为首页结果生成有大小上限的内容摘要。
+        assertArrayEquals(original, cache.fingerprint(Result.list(List.of(same))));
+        // 为首页结果生成有大小上限的内容摘要。
+        assertFalse(java.util.Arrays.equals(original, cache.fingerprint(Result.list(List.of(changed)))));
+    }
 }

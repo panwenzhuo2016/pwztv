@@ -74,4 +74,19 @@ public class WebViewReleaseTest {
             verify(view, times(1)).destroy();
         }
     }
+
+    // 停止网页失败时仍安排延迟销毁。
+    @Test public void stopFailureStillSchedulesReleaseOnAndroid9() {
+        CustomWebView view = mock(CustomWebView.class);
+        doThrow(new IllegalStateException("stop failed")).when(view).stop(false);
+        List<Runnable> queue = new ArrayList<>();
+        try (var logs = mockStatic(Log.class)) {
+            // 停止网页并确保最终只销毁一次。
+            WebViewRelease.release(view, 28, (action, millis) -> queue.add(action));
+            assertEquals(1, queue.size());
+            verify(view, never()).destroy();
+            queue.get(0).run();
+            verify(view).destroy();
+        }
+    }
 }

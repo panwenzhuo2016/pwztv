@@ -76,15 +76,15 @@ public class App extends Application implements Application.ActivityLifecycleCal
         this.hook = hook;
     }
 
-    // 绑定上下文后按设备内存设置搜索并发。
+    // 绑定上下文后按设备能力设置并发。
     @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(base);
         // 刷新应用的界面资源配置。
         refreshScreenConfiguration();
         ActivityManager manager = (ActivityManager) base.getSystemService(Context.ACTIVITY_SERVICE);
-        // 兼顾系统低内存标记和应用堆额度。
-        resourceBudget = ResourceBudget.forDevice(manager != null && manager.isLowRamDevice(), manager == null ? 0 : manager.getMemoryClass());
+        // 综合处理器数量与内存配置设备预算。
+        resourceBudget = ResourceBudget.forDevice(manager != null && manager.isLowRamDevice(), manager == null ? 0 : manager.getMemoryClass(), Runtime.getRuntime().availableProcessors());
         // 调整搜索并发且保留所有排队任务。
         resourceBudget.configureSearch(searchExecutor);
     }

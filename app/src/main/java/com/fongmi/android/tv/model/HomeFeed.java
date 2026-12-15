@@ -30,6 +30,7 @@ public final class HomeFeed {
     private final BiConsumer<Class, List<Vod>> append;
     private Future<?> task;
     private int generation;
+    private volatile boolean closed;
     // 跳过超时分类并忽略迟到结果。
     private final Runnable timeout = this::expire;
 
@@ -75,7 +76,7 @@ public final class HomeFeed {
 
     // 接近末行时只请求下一个分类首页。
     public void next() {
-        if (task != null || site != VodConfig.get().getHome()) return;
+        if (closed || task != null || site != VodConfig.get().getHome()) return;
         if (queue.isEmpty()) return;
         Class type = queue.remove();
         int token = ++generation;
@@ -136,8 +137,6 @@ public final class HomeFeed {
                 if (Thread.currentThread().isInterrupted()) return;
                 SpiderDebug.log("home", "site=%s,type=%s,error=%s", site.getKey(), type.getTypeId(), error.getClass().getSimpleName());
             }
-            // 预存已加载首页影片的原始封面。
-            if (!Thread.currentThread().isInterrupted()) ImgUtil.prefetch(row);
             // 只把当前轮次的非空片单送回首页。
             App.post(() -> deliver(token, type, row.subList(0, Math.min(row.size(), MAX_ITEMS))));
         });
@@ -162,6 +161,11 @@ public final class HomeFeed {
             return;
         }
         append.accept(type, row);
+        List<Vod> covers = new ArrayList<>(row);
+        App.execute(() -> {
+            // 预存已加载首页影片的原始封面。
+            if (!closed && site == VodConfig.get().getHome()) ImgUtil.prefetch(covers);
+        });
     }
 
     // 跳过超时分类并忽略迟到结果。
@@ -175,6 +179,7 @@ public final class HomeFeed {
 
     // 换源或退出时取消剩余片单。
     public void close() {
+        closed = true;
         queue.clear();
         App.removeCallbacks(timeout);
         generation++;

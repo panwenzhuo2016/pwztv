@@ -32,6 +32,23 @@ public class ResourceBudgetTest {
         assertEquals(Integer.MAX_VALUE, normal.arrayPoolBytes);
     }
 
+    // 低核数与有限堆同时出现时限制资源。
+    @Test public void considersCpuAndMemoryTogether() {
+        // 综合处理器数量与内存配置设备预算。
+        ResourceBudget modest = ResourceBudget.forDevice(false, 256, 4);
+        assertTrue(modest.constrained);
+        assertEquals(4, modest.searchThreads);
+        assertEquals(2, modest.imageSourceThreads);
+        // 综合处理器数量与内存配置设备预算。
+        assertFalse(ResourceBudget.forDevice(false, 256, 8).constrained);
+        // 综合处理器数量与内存配置设备预算。
+        assertFalse(ResourceBudget.forDevice(false, 512, 4).constrained);
+        // 综合处理器数量与内存配置设备预算。
+        assertFalse(ResourceBudget.forDevice(false, 256, 0).constrained);
+        // 综合处理器数量与内存配置设备预算。
+        assertTrue(ResourceBudget.forDevice(true, 512, 8).constrained);
+    }
+
     // 验证缓存随堆额度缩小且不突破上限。
     @Test public void scalesImageBudgetsWithinHeapAndAbsoluteCaps() {
         for (int memoryMb : new int[]{16, 64, 128, 512, Integer.MAX_VALUE}) {

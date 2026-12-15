@@ -14,6 +14,7 @@ import com.bumptech.glide.load.engine.bitmap_recycle.LruArrayPool;
 import com.bumptech.glide.load.engine.bitmap_recycle.LruBitmapPool;
 import com.bumptech.glide.load.engine.cache.LruResourceCache;
 import com.bumptech.glide.load.engine.cache.MemorySizeCalculator;
+import com.bumptech.glide.load.engine.executor.GlideExecutor;
 import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.module.AppGlideModule;
 import com.fongmi.android.tv.BuildConfig;
@@ -25,13 +26,14 @@ import java.io.InputStream;
 @GlideModule
 public class OkGlideModule extends AppGlideModule {
 
-    // 在默认适配基础上限制低内存设备图片缓存。
+    // 控制低配设备图片并发与内存。
     @Override
     public void applyOptions(@NonNull Context context, @NonNull GlideBuilder builder) {
         builder.setLogLevel(BuildConfig.DEBUG ? Log.DEBUG : Log.ERROR);
         // 获取当前设备的搜索和图片资源预算。
         ResourceBudget budget = App.resourceBudget();
         if (!budget.constrained) return;
+        builder.setSourceExecutor(GlideExecutor.newSourceBuilder().setThreadCount(budget.imageSourceThreads).build());
         MemorySizeCalculator defaults = new MemorySizeCalculator.Builder(context).build();
         builder.setMemoryCache(new LruResourceCache(Math.min(defaults.getMemoryCacheSize(), budget.imageCacheBytes)));
         builder.setBitmapPool(new LruBitmapPool(Math.min(defaults.getBitmapPoolSize(), budget.bitmapPoolBytes)));

@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -23,6 +24,7 @@ import androidx.viewbinding.ViewBinding;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Setting;
 import com.fongmi.android.tv.model.HomeFeed;
+import com.fongmi.android.tv.model.HomeUpdateGate;
 import com.fongmi.android.tv.ui.presenter.TvHeroPresenter;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.TvUpdater;
@@ -94,6 +96,12 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     private int categoryCount;
     private final Map<String, ArrayObjectAdapter> categoryRows = new HashMap<>();
     private final Object loading = new Object();
+    private final HomeUpdateGate<Result> homeUpdates = new HomeUpdateGate<>();
+    // 焦点离开内容区后显示待更新的首页。
+    private final ViewTreeObserver.OnGlobalFocusChangeListener homeFocus = (oldFocus, newFocus) -> {
+        // 焦点离开内容区后显示待更新的首页。
+        if (newFocus != null) mBinding.getRoot().post(this::applyPendingHome);
+    };
 
     private Site getHome() {
         return VodConfig.get().getHome();
@@ -143,6 +151,7 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     @Override
     protected void initEvent() {
         mBinding.title.setListener(this);
+        mBinding.getRoot().getViewTreeObserver().addOnGlobalFocusChangeListener(homeFocus);
         mBinding.recycler.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
@@ -190,18 +199,40 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     // 同步自动换源后的标题并显示首页加载结果。
     private void setViewModel() {
         mViewModel = new ViewModelProvider(this).get(SiteViewModel.class);
-        mViewModel.result.observe(this, result -> {
-            setTitle();
-            if (result.hasMsg()) Notify.show(result.getMsg());
-            mAdapter.remove(loading);
-            // 换源或退出时取消剩余片单。
-            if (feed != null) feed.close();
-            int index = getRecommendIndex();
-            if (index >= 0 && mAdapter.size() > index) mAdapter.removeItems(index, mAdapter.size() - index);
-            // 展示电视精选卡和可横向浏览的推荐。
-            addVideo(mResult = result);
-            Cache.clear().put(result);
-        });
+        // 在浏览时延后同源结果更新。
+        mViewModel.result.observe(this, this::onHomeResult);
+    }
+
+    // 在浏览时延后同源结果更新。
+    private void onHomeResult(Result result) {
+        setTitle();
+        boolean sameSource = mResult != null && !mResult.getKey().isEmpty() && mResult.getKey().equals(result.getKey());
+        // 浏览当前来源时暂存最新首页结果。
+        if (homeUpdates.defer(result, sameSource, mBinding.recycler.hasFocus())) return;
+        // 更新首页内容与分类筛选缓存。
+        applyHome(result);
+    }
+
+    // 焦点离开内容区后显示待更新的首页。
+    private void applyPendingHome() {
+        if (!hasWindowFocus() || mBinding.recycler.hasFocus() || isFinishing() || isDestroyed()) return;
+        // 取出并清除待展示的首页结果。
+        Result pending = homeUpdates.take();
+        // 更新首页内容与分类筛选缓存。
+        if (pending != null && pending.getKey().equals(getHome().getKey())) applyHome(pending);
+    }
+
+    // 更新首页内容与分类筛选缓存。
+    private void applyHome(Result result) {
+        if (result.hasMsg()) Notify.show(result.getMsg());
+        mAdapter.remove(loading);
+        // 换源或退出时取消剩余片单。
+        if (feed != null) feed.close();
+        int index = getRecommendIndex();
+        if (index >= 0 && mAdapter.size() > index) mAdapter.removeItems(index, mAdapter.size() - index);
+        // 展示电视精选卡和可横向浏览的推荐。
+        addVideo(mResult = result);
+        Cache.clear().put(result);
     }
 
     // 固定功能导航并初始化可滚动内容。
@@ -277,6 +308,8 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     }
 
     private void getVideo() {
+        // 换源或销毁时丢弃旧结果。
+        homeUpdates.clear();
         // 换源或退出时取消剩余片单。
         if (feed != null) feed.close();
         feed = null;
@@ -554,6 +587,16 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     protected void onResume() {
         super.onResume();
         mClock.start();
+        // 焦点离开内容区后显示待更新的首页。
+        mBinding.getRoot().post(this::applyPendingHome);
+    }
+
+    // 窗口恢复焦点后尝试更新首页。
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // 焦点离开内容区后显示待更新的首页。
+        if (hasFocus && mBinding != null) mBinding.getRoot().post(this::applyPendingHome);
     }
 
     @Override
@@ -579,6 +622,9 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
 
     @Override
     protected void onDestroy() {
+        mBinding.getRoot().getViewTreeObserver().removeOnGlobalFocusChangeListener(homeFocus);
+        // 换源或销毁时丢弃旧结果。
+        homeUpdates.clear();
         // 换源或退出时取消剩余片单。
         if (feed != null) feed.close();
         CacheManager.get().release();
