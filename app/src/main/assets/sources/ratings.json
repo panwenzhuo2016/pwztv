@@ -4,12 +4,32 @@
   "vodCount": 111,
   "liveCount": 26,
   "disabledVod": [
+    "Aliso",
     "Anime1",
+    "YiSo",
     "Ysj",
     "douban",
+    "drpy_js_360影视",
+    "drpy_js_JustLive",
+    "drpy_js_NyaFun",
+    "drpy_js_i275听书",
+    "drpy_js_优酷",
+    "drpy_js_兔小贝",
+    "drpy_js_哔哩直播",
+    "drpy_js_奇珍异兽",
+    "drpy_js_好趣网",
+    "drpy_js_广播迷FM",
+    "drpy_js_我的哔哩",
+    "drpy_js_斗鱼直播",
+    "drpy_js_相声随身听",
+    "drpy_js_童趣",
+    "drpy_js_虎牙直播",
+    "drpy_js_评书随身听",
+    "drpy_js_酷奇MV",
     "dytt",
     "feifan_alt",
     "feifan_backup",
+    "haiwaikan",
     "hd1080",
     "hd1080_backup",
     "jisu",
@@ -19,11 +39,27 @@
     "uku_backup",
     "xinlang",
     "xzso",
+    "yinghua",
+    "zxzj",
+    "低端",
+    "兄弟",
+    "厂长",
+    "原创",
     "夸搜",
     "奥特",
+    "快帆",
+    "文采",
     "暴風",
+    "欢视",
+    "溢彩",
+    "白白",
+    "神车",
     "米搜",
-    "索尼"
+    "索尼",
+    "苹果",
+    "萌米",
+    "量子",
+    "非凡"
   ],
   "disabledLive": [
     "16万•MV",
@@ -160,7 +196,7 @@
       "status": 4
     },
     "source_probe_v2_vod_064e7dc4-3082-3670-a76c-255650b73d17": {
-      "score": 60,
+      "score": 80,
       "status": 1
     },
     "source_probe_v2_vod_0a6e1941-7c4a-3395-95ea-29b2510dfe7d": {
@@ -176,7 +212,7 @@
       "status": 4
     },
     "source_probe_v2_vod_0ca0e6ea-353f-3ba1-902d-34121d69f261": {
-      "score": 0,
+      "score": 40,
       "status": 4
     },
     "source_probe_v2_vod_0f5d1bdf-246b-3c49-9d22-0c2c2c2b1086": {
@@ -400,7 +436,7 @@
       "status": 4
     },
     "source_probe_v2_vod_7f568a15-df5d-390a-ae86-aee5644b8b1d": {
-      "score": 0,
+      "score": 40,
       "status": 4
     },
     "source_probe_v2_vod_8299e708-1587-3019-96b7-6614c622a389": {
@@ -416,7 +452,7 @@
       "status": 5
     },
     "source_probe_v2_vod_9891462a-d869-3ddd-bfed-20bbbd737a7d": {
-      "score": 0,
+      "score": 40,
       "status": 4
     },
     "source_probe_v2_vod_9f23f576-fbb1-38ac-bc36-a0da26990cb3": {
@@ -444,8 +480,8 @@
       "status": 4
     },
     "source_probe_v2_vod_a4aa1eda-68d3-3e70-aceb-a35c21abaf60": {
-      "score": 40,
-      "status": 3
+      "score": 80,
+      "status": 1
     },
     "source_probe_v2_vod_a5122cff-c6bf-34db-9604-55e23e6ffdac": {
       "score": 0,
@@ -488,7 +524,7 @@
       "status": 1
     },
     "source_probe_v2_vod_c93d4d5a-1b7d-3f4e-8f52-1da265e8e941": {
-      "score": 0,
+      "score": 40,
       "status": 4
     },
     "source_probe_v2_vod_c9bcebe3-f550-35bc-a8ac-b156cf1304af": {
