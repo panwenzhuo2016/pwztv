@@ -1,6 +1,7 @@
 package com.fongmi.android.tv.player;
 
 import android.text.TextUtils;
+import android.os.Build;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.Constant;
@@ -213,6 +214,8 @@ public class ParseJob implements ParseCallback {
                 if (!FailureGuard.run("parse.webStart:" + key, () -> {
                     CustomWebView view = CustomWebView.create(App.get());
                     webViews.add(view);
+                    // 关联派生网页以便解析结束时统一释放。
+                    view.trackChildren(webViews::add);
                     view.start(key, from, headers, url, click, this, !url.contains("player/?url="));
                 })) onParseError();
             });
@@ -268,10 +271,8 @@ public class ParseJob implements ParseCallback {
         List<CustomWebView> pending = new ArrayList<>(webViews);
         webViews.clear();
         for (CustomWebView webView : pending) {
-            // 隔离可恢复异常并返回是否完成当前操作。
-            FailureGuard.run("parse.webStop", () -> webView.stop(false));
-            // 隔离可恢复异常并返回是否完成当前操作。
-            FailureGuard.run("parse.webDestroy", webView::destroy);
+            // 停止网页并确保最终只销毁一次。
+            WebViewRelease.release(webView, Build.VERSION.SDK_INT, App::post);
         }
     }
 

@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 public class CustomWebView extends WebView implements DialogInterface.OnDismissListener {
@@ -54,6 +55,7 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
     private String from;
     private String key;
     private String url;
+    private Consumer<CustomWebView> childListener;
 
     public static CustomWebView create(@NonNull Context context) {
         return new CustomWebView(context);
@@ -88,6 +90,12 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
         setWebViewClient(webViewClient());
         // 为网页视频提供可复用的非空封面。
         setWebChromeClient(new VideoWebChromeClient());
+    }
+
+    // 关联派生网页以便解析结束时统一释放。
+    public CustomWebView trackChildren(Consumer<CustomWebView> listener) {
+        childListener = listener;
+        return this;
     }
 
     // 加载网页失败时结束嗅探并通知解析回退。
@@ -235,7 +243,11 @@ public class CustomWebView extends WebView implements DialogInterface.OnDismissL
         post(() -> {
             if (stop || callback == null) return;
             // 隔离可恢复异常并返回是否完成当前操作。
-            if (!FailureGuard.run("web.child:" + key, () -> CustomWebView.create(App.get()).start(key, from, headers, url, click, callback, false))) stop(true);
+            if (!FailureGuard.run("web.child:" + key, () -> {
+                CustomWebView child = CustomWebView.create(App.get());
+                if (childListener != null) childListener.accept(child);
+                child.start(key, from, headers, url, click, callback, false);
+            })) stop(true);
         });
     }
 
