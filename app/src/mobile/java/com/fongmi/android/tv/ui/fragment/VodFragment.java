@@ -235,12 +235,10 @@ public class VodFragment extends BaseFragment implements ConfigCallback, SiteCal
         ImgUtil.logo(mBinding.logo);
     }
 
+    // 按刷新事件更新首页内容。
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(RefreshEvent event) {
         switch (event.getType()) {
-            case SOURCE_PROBE:
-                setTitle();
-                break;
             case CONFIG:
                 setLogo();
                 break;

@@ -13,7 +13,6 @@ import com.github.catvod.crawler.SpiderDebug;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -45,13 +44,15 @@ public final class HomeFeed {
 
     // 优先排列来源已有的大类并保留其余分类。
     static List<Class> categories(List<Class> types) {
-        List<Class> ordered = new ArrayList<>();
+        List<Class> ordered = new ArrayList<>(), remaining = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (Class type : types) {
             if (type == null || type.isHome() || type.isFolder() || type.getTypeName().isBlank() || type.getTypeId().isBlank()) continue;
-            if (ids.add(type.getTypeId())) ordered.add(type);
+            if (!ids.add(type.getTypeId())) continue;
+            if (PRIMARY_TYPES.contains(type.getTypeName().trim())) ordered.add(type);
+            else remaining.add(type);
         }
-        ordered.sort(Comparator.comparingInt(type -> PRIMARY_TYPES.contains(type.getTypeName().trim()) ? 0 : 1));
+        ordered.addAll(remaining);
         return ordered;
     }
 

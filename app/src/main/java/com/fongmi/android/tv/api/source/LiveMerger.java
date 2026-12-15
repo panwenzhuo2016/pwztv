@@ -12,8 +12,11 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 public final class LiveMerger {
+    private static final Pattern REGION_SUFFIX = Pattern.compile(".*\\.[a-zA-Z]{2}$");
+    private static final Pattern LOCAL_HOST = Pattern.compile("(?i)(?:127|10|0|169\\.254|192\\.168|172\\.(?:1[6-9]|2\\d|3[01]))\\..*|(?:22[4-9]|23\\d)\\..*|\\[?(?:::1|f[cd][0-9a-f].*|fe[89ab][0-9a-f].*)\\]?");
     private final Map<String, Channel> channels = new LinkedHashMap<>();
     private final Map<String, Set<String>> urls = new HashMap<>();
     private final Map<ChannelIdentity.Category, Group> groups = new LinkedHashMap<>();
@@ -53,7 +56,7 @@ public final class LiveMerger {
                     merged.setUrls(new java.util.ArrayList<>());
                     if (!domestic) {
                         String stable = channel.getTvgId().split("@", 2)[0];
-                        String region = stable.matches(".*\\.[a-zA-Z]{2}$") ? stable.substring(stable.lastIndexOf('.') + 1).toUpperCase(java.util.Locale.ROOT) : entry.name;
+                        String region = REGION_SUFFIX.matcher(stable).matches() ? stable.substring(stable.lastIndexOf('.') + 1).toUpperCase(java.util.Locale.ROOT) : entry.name;
                         merged.setName(name + " · " + region);
                         merged.setShow(merged.getName());
                     }
@@ -114,7 +117,7 @@ public final class LiveMerger {
             if (!"http".equalsIgnoreCase(uri.getScheme()) && !"https".equalsIgnoreCase(uri.getScheme())) return false;
             String host = uri.getHost();
             if (host == null || host.equalsIgnoreCase("localhost")) return false;
-            return !host.matches("(?i)(?:127|10|0|169\\.254|192\\.168|172\\.(?:1[6-9]|2\\d|3[01]))\\..*|(?:22[4-9]|23\\d)\\..*|\\[?(?:::1|f[cd][0-9a-f].*|fe[89ab][0-9a-f].*)\\]?");
+            return !LOCAL_HOST.matcher(host).matches();
         } catch (IllegalArgumentException error) {
             return false;
         }

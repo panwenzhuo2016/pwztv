@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.KeyEvent;
-import android.view.View;
 import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
@@ -421,12 +420,10 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         ImgUtil.logo(mBinding.logo);
     }
 
+    // 按刷新事件更新首页内容。
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onRefreshEvent(RefreshEvent event) {
         switch (event.getType()) {
-            case SOURCE_PROBE:
-                setTitle();
-                break;
             case CONFIG:
                 setFunc();
                 setLogo();

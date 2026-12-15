@@ -12,6 +12,7 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.media3.ui.PlayerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.Priority;
@@ -24,6 +25,7 @@ import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.model.LazyHeaders;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.bumptech.glide.request.transition.Transition;
 import com.bumptech.glide.signature.ObjectKey;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
@@ -57,6 +59,21 @@ public class ImgUtil {
         } catch (Throwable e) {
             e.printStackTrace();
         }
+    }
+
+    // 加载播放器封面并保留失败占位图。
+    public static void loadArtwork(Context context, String url, PlayerView player) {
+        load(context, url, new CustomTarget<>() {
+            @Override
+            public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
+                player.setDefaultArtwork(resource);
+            }
+
+            @Override
+            public void onLoadFailed(@Nullable Drawable errorDrawable) {
+                player.setDefaultArtwork(errorDrawable);
+            }
+        });
     }
 
     public static void load(Context context, String url, CustomTarget<Drawable> target) {

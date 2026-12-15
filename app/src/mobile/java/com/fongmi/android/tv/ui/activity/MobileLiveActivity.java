@@ -5,14 +5,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.C;
@@ -20,7 +18,6 @@ import androidx.media3.common.Player;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
-import com.bumptech.glide.request.transition.Transition;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.source.SourceHealth;
 import com.fongmi.android.tv.api.source.LiveLineStore;
@@ -46,7 +43,6 @@ import com.fongmi.android.tv.event.PlayerEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
 import com.fongmi.android.tv.impl.Callback;
 import com.fongmi.android.tv.impl.ConfigCallback;
-import com.fongmi.android.tv.impl.CustomTarget;
 import com.fongmi.android.tv.impl.LiveCallback;
 import com.fongmi.android.tv.impl.PassCallback;
 import com.fongmi.android.tv.model.LiveViewModel;
@@ -609,20 +605,6 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         this.count = 0;
     }
 
-    private void setArtwork() {
-        ImgUtil.load(this, mChannel.getLogo(), new CustomTarget<>() {
-            @Override
-            public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-                mBinding.exo.setDefaultArtwork(resource);
-            }
-
-            @Override
-            public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                mBinding.exo.setDefaultArtwork(errorDrawable);
-            }
-        });
-    }
-
     @Override
     public void onItemClick(Group item) {
         mGroupAdapter.setSelected(mGroup = item);
@@ -652,7 +634,8 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
             int preferred = LiveLineStore.get().best(item.getUrls(), -1, url -> true);
             if (preferred >= 0) item.setLine(preferred);
             setMetadata();
-            setArtwork();
+            // 加载播放器封面并保留失败占位图。
+            ImgUtil.loadArtwork(this, mChannel.getLogo(), mBinding.exo);
             showInfo();
             hideUI();
             // 过滤屏蔽线路后请求直播或回看。

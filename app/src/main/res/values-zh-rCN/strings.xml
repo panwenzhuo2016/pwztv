@@ -221,9 +221,6 @@
         <item>手机</item>
         <item>电视</item>
     </string-array>
-    <string name="source_probe_running">检测中</string>
-    <string name="source_probe_progress">检测中，剩余 %1$d 个</string>
-    <string name="source_probe_retest">重新检测全部源</string>
     <string name="source_probe_no_search">不支持搜索</string>
     <string name="source_probe_empty">无结果</string>
     <string name="source_probe_failed">检测失败</string>
@@ -233,11 +230,6 @@
     <string name="source_probe_media_failed">线路抽样失败</string>
     <string name="source_probe_unsupported">不支持检测</string>
     <string name="source_probe_incomplete">检测未完成</string>
-    <string name="source_probe_reason_response">响应无效</string>
-    <string name="source_probe_reason_dns">域名解析失败</string>
-    <string name="source_probe_reason_certificate">证书错误</string>
-    <string name="source_probe_reason_network">连接失败</string>
-    <string name="source_probe_reason_process">检测进程异常</string>
     <string name="home_view_details">查看详情</string>
     <string name="home_resume">继续观看</string>
     <string name="home_latest">近期推荐</string>

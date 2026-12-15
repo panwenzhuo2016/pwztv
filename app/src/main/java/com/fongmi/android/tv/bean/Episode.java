@@ -61,14 +61,6 @@ public class Episode implements Parcelable, Diffable<Episode> {
         return TextUtils.isEmpty(url) ? "" : url;
     }
 
-    public int getIndex() {
-        return index;
-    }
-
-    public void setIndex(int index) {
-        this.index = index;
-    }
-
     public int getNumber() {
         return number;
     }

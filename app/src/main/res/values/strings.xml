@@ -227,9 +227,6 @@
         <item>Phone</item>
         <item>TV</item>
     </string-array>
-    <string name="source_probe_running">Checking</string>
-    <string name="source_probe_progress">Checking: %1$d remaining</string>
-    <string name="source_probe_retest">Check all sources</string>
     <string name="source_probe_no_search">Search unsupported</string>
     <string name="source_probe_empty">No result</string>
     <string name="source_probe_failed">Failed</string>
@@ -239,11 +236,6 @@
     <string name="source_probe_media_failed">Sample lines failed</string>
     <string name="source_probe_unsupported">Unsupported source</string>
     <string name="source_probe_incomplete">Check incomplete</string>
-    <string name="source_probe_reason_response">Invalid response</string>
-    <string name="source_probe_reason_dns">Domain lookup failed</string>
-    <string name="source_probe_reason_certificate">Certificate error</string>
-    <string name="source_probe_reason_network">Connection failed</string>
-    <string name="source_probe_reason_process">Checker unavailable</string>
     <string name="home_view_details">View details</string>
     <string name="home_resume">Continue watching</string>
     <string name="home_latest">Latest picks</string>

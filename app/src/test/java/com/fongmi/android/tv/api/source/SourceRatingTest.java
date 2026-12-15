@@ -1,62 +1,20 @@
 package com.fongmi.android.tv.api.source;
 
-import android.content.SharedPreferences;
 import android.text.TextUtils;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Live;
-import com.fongmi.android.tv.R;
-import com.fongmi.android.tv.utils.ResUtil;
 import com.github.catvod.utils.Prefers;
-import com.github.catvod.utils.Trans;
 import com.google.gson.Gson;
 import org.junit.Test;
 import org.mockito.MockedStatic;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 public class SourceRatingTest {
-    // 验证直播抽样保留每条线路自己的请求头。
-    @Test public void liveProbePreservesPerRouteHeaders() {
-        String playlist = "#EXTM3U\n#EXTINF:-1 group-title=\"News\",One\n"
-                + "#EXTVLCOPT:http-user-agent=FirstAgent\n#EXTVLCOPT:http-referrer=https://first.example/\n"
-                + "https://example.org/one.m3u8\n#EXTINF:-1 group-title=\"News\",Two\n"
-                + "#EXTVLCOPT:http-user-agent=SecondAgent\nhttps://example.org/two.m3u8\n"
-                + "#EXTINF:-1 group-title=\"News\",Three\nhttps://example.org/three.m3u8\n";
-        try (MockedStatic<TextUtils> text = mockStatic(TextUtils.class); MockedStatic<Trans> trans = mockStatic(Trans.class)) {
-            text.when(() -> TextUtils.isEmpty(any())).thenAnswer(call -> {
-                CharSequence value = call.getArgument(0);
-                return value == null || value.length() == 0;
-            });
-            trans.when(Trans::pass).thenReturn(true);
-            // 使用直播解析器抽取线路和请求头。
-            List<SourceProbeService.LiveSample> samples = SourceProbeService.liveSamples("test", "https://example.org/list", playlist, Map.of("X-Base", "base"));
-            assertEquals(2, samples.size());
-            assertEquals("https://example.org/one.m3u8", samples.get(0).url);
-            assertEquals("FirstAgent", samples.get(0).headers.get("User-Agent"));
-            assertEquals("https://first.example/", samples.get(0).headers.get("Referer"));
-            assertEquals("base", samples.get(0).headers.get("X-Base"));
-            assertEquals("SecondAgent", samples.get(1).headers.get("User-Agent"));
-        }
-    }
-    // 反查插件设置仅在检测进程内变化。
-    @Test public void probePreferencesDoNotWriteUserSettings() {
-        SharedPreferences original = mock(SharedPreferences.class);
-        doReturn(Map.of("cache_key", "old", "volume", 7)).when(original).getAll();
-        // 复制原有设置供隔离检测读取。
-        ProbePreferences isolated = new ProbePreferences(original);
-        assertEquals("old", isolated.getString("cache_key", ""));
-        isolated.edit().putString("cache_key", "new").remove("volume").apply();
-        assertEquals("new", isolated.getString("cache_key", ""));
-        assertFalse(isolated.contains("volume"));
-        verify(original, never()).edit();
-        assertEquals("old", original.getAll().get("cache_key"));
-    }
-    // 反查隔离进程传参保留来源请求头。
-    @Test public void probeSiteTransferPreservesRequestHeaders() {
+    // 验证来源序列化保留请求头。
+    @Test public void siteTransferPreservesRequestHeaders() {
         Gson gson = new Gson();
         Site site = gson.fromJson("{\"key\":\"test\",\"header\":{\"User-Agent\":\"agent\",\"Referer\":\"https://example.org\"}}", Site.class);
         Site restored = gson.fromJson(gson.toJson(site), Site.class);

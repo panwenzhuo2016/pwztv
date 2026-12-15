@@ -34,7 +34,9 @@ import com.github.catvod.utils.Util;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.function.IntFunction;
 import java.util.List;
 import java.util.Map;
@@ -498,8 +500,9 @@ public class SiteViewModel extends ViewModel {
     private Result fetchPic(Site site, Result result, HomeRequest connection) throws Exception {
         if (site.getType() > 2 || result.getList().isEmpty() || !result.getVod().getPic().isEmpty()) return result;
         ArrayList<String> ids = new ArrayList<>();
-        boolean empty = site.getCategories().isEmpty();
-        for (Vod item : result.getList()) if (empty || site.getCategories().contains(item.getTypeName())) ids.add(item.getId());
+        List<String> categories = site.getCategories();
+        Collection<String> allowed = categories.size() > 1 ? new HashSet<>(categories) : categories;
+        for (Vod item : result.getList()) if (allowed.isEmpty() || allowed.contains(item.getTypeName())) ids.add(item.getId());
         if (ids.isEmpty()) return result.clear();
         ArrayMap<String, String> params = new ArrayMap<>();
         params.put("ac", site.getType() == 0 ? "videolist" : "detail");

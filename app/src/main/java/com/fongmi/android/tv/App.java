@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Application;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -19,7 +18,6 @@ import androidx.core.os.HandlerCompat;
 import com.fongmi.android.tv.utils.Notify;
 import com.fongmi.android.tv.utils.ResourceBudget;
 import com.fongmi.android.tv.utils.ScreenMode;
-import com.fongmi.android.tv.api.source.ProbePreferences;
 import com.fongmi.hook.Hook;
 import com.github.catvod.Init;
 import com.google.gson.Gson;
@@ -29,8 +27,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.Map;
 
 public class App extends Application implements Application.ActivityLifecycleCallbacks {
 
@@ -44,21 +40,6 @@ public class App extends Application implements Application.ActivityLifecycleCal
     private ResourceBudget resourceBudget;
     private volatile Context screenContext;
     private Hook hook;
-    private volatile boolean probePreferences;
-    private final Map<String, SharedPreferences> isolatedPreferences = new ConcurrentHashMap<>();
-
-    // 将检测进程的设置写入隔离到内存。
-    public void isolateProbePreferences() {
-        probePreferences = true;
-        Init.set(this);
-    }
-
-    // 检测进程读取现有设置但不改写用户数据。
-    @Override public SharedPreferences getSharedPreferences(String name, int mode) {
-        if (!probePreferences) return super.getSharedPreferences(name, mode);
-        // 复制原有设置供隔离检测读取。
-        return isolatedPreferences.computeIfAbsent(name, key -> new ProbePreferences(super.getSharedPreferences(key, mode)));
-    }
 
     // 初始化执行器并使用默认资源预算。
     public App() {

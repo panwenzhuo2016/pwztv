@@ -2,7 +2,6 @@ package com.fongmi.android.tv.utils;
 
 import android.content.Intent;
 import android.net.Uri;
-import android.os.StatFs;
 import android.text.TextUtils;
 
 import androidx.core.content.FileProvider;
@@ -100,15 +99,6 @@ public class FileUtil {
         if (dir.isDirectory()) for (File file: Path.list(dir)) size += getDirectorySize(file);
         else size = dir.length();
         return size;
-    }
-
-    public static long getAvailableStorageSpace(File file) {
-        try {
-            StatFs stat = new StatFs(file.getAbsolutePath());
-            return stat.getAvailableBlocksLong() * stat.getBlockSizeLong();
-        } catch (Exception e) {
-            return 0;
-        }
     }
 
     public static Uri getShareUri(String path) {

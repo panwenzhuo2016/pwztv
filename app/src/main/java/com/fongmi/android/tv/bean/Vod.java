@@ -286,7 +286,9 @@ public class Vod implements Parcelable, Diffable<Vod> {
     public Vod setFlags() {
         String[] playUrls = getPlayUrl().split("\\$\\$\\$");
         String[] playFlags = getPlayFrom().split("\\$\\$\\$");
+        // 按集名去重并保留首条地址。
         if (!getFlags().isEmpty()) for (Flag item : getFlags()) item.setEpisodes(item.getUrls());
+        // 从线路名称和地址创建剧集列表。
         else IntStream.range(0, playFlags.length).filter(i -> !playFlags[i].trim().isEmpty() && i < playUrls.length && !TextUtils.isEmpty(playUrls[i])).mapToObj(i -> Flag.create(playFlags[i].trim(), playUrls[i])).forEach(getFlags()::add);
         return this;
     }

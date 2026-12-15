@@ -45,11 +45,6 @@ public class Product {
         return new int[]{width, height};
     }
 
-    // 计算电视端文本最大字符数。
-    public static int getEms() {
-        return Math.min(Math.round((float) ResUtil.getScreenWidth() / ResUtil.sp2px(24)), 35);
-    }
-
     public static int getColumn(Context context) {
         int count = ResUtil.isLand(context) ? 7 : 5;
         count = count + (ResUtil.isPad() ? 1 : 0);

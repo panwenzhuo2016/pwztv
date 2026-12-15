@@ -17,7 +17,9 @@ import org.simpleframework.xml.Attribute;
 import org.simpleframework.xml.Text;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -42,8 +44,10 @@ public class Flag implements Parcelable, Diffable<Flag> {
         return new Flag(flag).trans();
     }
 
+    // 从线路名称和地址创建剧集列表。
     public static Flag create(String flag, String url) {
         Flag item = create(flag);
+        // 按集名去重并保留首条地址。
         item.setEpisodes(url);
         return item;
     }
@@ -116,21 +120,28 @@ public class Flag implements Parcelable, Diffable<Flag> {
                 .orElseGet(() -> getPosition() != -1 ? getEpisodes().get(getPosition()) : strict ? null : getEpisodes().get(0));
     }
 
+    // 按集名去重并保留首条地址。
     public void setEpisodes(String url) {
-        String[] urls = url.contains("#") ? url.split("#") : new String[]{url};
+        String[] urls = url.split("#");
+        HashSet<Episode> seen = new HashSet<>(episodes);
         for (int i = 0; i < urls.length; i++) {
-            String[] split = urls[i].split("\\$", 2);
-            String number = String.format(Locale.getDefault(), "%02d", i + 1);
-            Episode episode = split.length > 1 ? Episode.create(split[0].isEmpty() ? number : split[0].trim(), split[1]) : Episode.create(number, urls[i]);
-            if (!getEpisodes().contains(episode)) getEpisodes().add(episode);
+            String entry = urls[i];
+            int separator = entry.indexOf('$');
+            String name = separator > 0 ? entry.substring(0, separator).trim() : String.format(Locale.getDefault(), "%02d", i + 1);
+            Episode episode = Episode.create(name, entry.substring(separator + 1));
+            if (seen.add(episode)) episodes.add(episode);
         }
     }
 
+    // 批量合并新集并保持原有正倒序。
     public void mergeEpisodes(List<Episode> items, boolean rev) {
-        for (Episode item : items) {
-            if (episodes.contains(item)) continue;
-            if (rev) episodes.add(0, item);
-            else episodes.add(item);
+        if (items.isEmpty()) return;
+        HashSet<Episode> seen = new HashSet<>(episodes);
+        List<Episode> added = rev ? new ArrayList<>() : episodes;
+        for (Episode item : items) if (seen.add(item)) added.add(item);
+        if (rev && !added.isEmpty()) {
+            Collections.reverse(added);
+            episodes.addAll(0, added);
         }
     }
 

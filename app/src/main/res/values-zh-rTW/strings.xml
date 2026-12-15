@@ -221,9 +221,6 @@
         <item>手機</item>
         <item>電視</item>
     </string-array>
-    <string name="source_probe_running">檢測中</string>
-    <string name="source_probe_progress">檢測中，剩餘 %1$d 個</string>
-    <string name="source_probe_retest">重新檢測全部來源</string>
     <string name="source_probe_no_search">不支援搜尋</string>
     <string name="source_probe_empty">無結果</string>
     <string name="source_probe_failed">檢測失敗</string>
@@ -233,11 +230,6 @@
     <string name="source_probe_media_failed">線路抽樣失敗</string>
     <string name="source_probe_unsupported">不支援檢測</string>
     <string name="source_probe_incomplete">檢測未完成</string>
-    <string name="source_probe_reason_response">回應無效</string>
-    <string name="source_probe_reason_dns">網域解析失敗</string>
-    <string name="source_probe_reason_certificate">憑證錯誤</string>
-    <string name="source_probe_reason_network">連線失敗</string>
-    <string name="source_probe_reason_process">檢測程序異常</string>
     <string name="home_view_details">查看詳情</string>
     <string name="home_resume">繼續觀看</string>
     <string name="home_latest">近期推薦</string>

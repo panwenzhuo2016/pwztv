@@ -6,7 +6,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -37,7 +36,6 @@ import androidx.transition.ChangeBounds;
 import androidx.transition.TransitionManager;
 import androidx.viewbinding.ViewBinding;
 
-import com.bumptech.glide.request.transition.Transition;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.source.SourceHealth;
 import com.fongmi.android.tv.api.source.SourceRating;
@@ -66,7 +64,6 @@ import com.fongmi.android.tv.event.CastEvent;
 import com.fongmi.android.tv.event.ErrorEvent;
 import com.fongmi.android.tv.event.PlayerEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.impl.CustomTarget;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.player.PlaybackSupport;
 import com.fongmi.android.tv.player.Players;
@@ -522,6 +519,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         App.removeCallbacks(mR4);
         // 记录原始影片身份防止切到同名异片。
         mFallback.target(item.getName(), item.getYear());
+        // 恢复观看记录并加载封面。
         checkHistory(item);
         // 查找换站后相同集数并保留原播放进度。
         if (isAutoMode() && !VideoRecovery.resume(mFallback, item, mHistory)) {
@@ -622,6 +620,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         // 为点播启用弱网策略并观察稳定播放。
         mPlayers.configureVodPlayback();
         result.getUrl().set(mQualityAdapter.getPosition());
+        // 更新播放封面和媒体信息。
         if (result.hasArtwork()) setArtwork(result.getArtwork());
         if (result.hasPosition()) mHistory.setPosition(result.getPosition());
         if (result.hasDesc()) setText(mBinding.content, 0, result.getDesc());
@@ -1124,24 +1123,12 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         App.post(mR1, Constant.INTERVAL_HIDE);
     }
 
+    // 更新播放封面和媒体信息。
     private void setArtwork(String url) {
         mHistory.setVodPic(url);
         setMetadata();
-        setArtwork();
-    }
-
-    private void setArtwork() {
-        ImgUtil.load(this, mHistory.getVodPic(), new CustomTarget<>() {
-            @Override
-            public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-                mBinding.exo.setDefaultArtwork(resource);
-            }
-
-            @Override
-            public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                mBinding.exo.setDefaultArtwork(errorDrawable);
-            }
-        });
+        // 加载播放器封面并保留失败占位图。
+        ImgUtil.loadArtwork(this, mHistory.getVodPic(), mBinding.exo);
     }
 
     private void checkFlag(Vod item) {
@@ -1155,6 +1142,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         }
     }
 
+    // 恢复观看记录并加载封面。
     private void checkHistory(Vod item) {
         mHistory = History.find(getHistoryKey());
         mHistory = mHistory == null ? createHistory(item) : mHistory;
@@ -1167,7 +1155,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         mHistory.setVodPic(item.getPic());
         setScale(getScale());
         setMetadata();
-        setArtwork();
+        // 加载播放器封面并保留失败占位图。
+        ImgUtil.loadArtwork(this, mHistory.getVodPic(), mBinding.exo);
     }
 
     private History createHistory(Vod item) {
@@ -1234,6 +1223,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         }
     }
 
+    // 同步影片信息和播放线路。
     private void updateVod(Vod item) {
         boolean id = !item.getId().isEmpty();
         boolean pic = !item.getPic().isEmpty();
@@ -1244,16 +1234,20 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         if (name) mHistory.setVodName(item.getName());
         if (name) mBinding.name.setText(item.getName());
         if (name) mBinding.control.title.setText(item.getName());
+        // 合并线路并保留已选剧集。
         updateFlag(getFlag(), item.getFlags());
         if (pic || name) setMetadata();
         if (pic || name) updateKeep();
-        if (pic) setArtwork();
+        // 加载播放器封面并保留失败占位图。
+        if (pic) ImgUtil.loadArtwork(this, mHistory.getVodPic(), mBinding.exo);
         setText(item);
     }
 
+    // 合并线路并保留已选剧集。
     private void updateFlag(Flag activated, List<Flag> items) {
         items.forEach(item -> mFlagAdapter.getItems().stream()
                 .filter(item::equals).findFirst().ifPresentOrElse(target -> {
+                    // 批量合并新集并保持原有正倒序。
                     target.mergeEpisodes(item.getEpisodes(), mHistory.isRevSort());
                     if (target.equals(activated)) setEpisodeAdapter(target.getEpisodes());
                 }, () -> mFlagAdapter.add(item)));
@@ -1310,6 +1304,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         if (isRedirect()) return;
         if (event.getType() == RefreshEvent.Type.DETAIL) getDetail();
         else if (event.getType() == RefreshEvent.Type.PLAYER) onRefresh();
+        // 同步影片信息和播放线路。
         else if (event.getType() == RefreshEvent.Type.VOD) updateVod(event.getVod());
         else if (event.getType() == RefreshEvent.Type.SUBTITLE) mPlayers.setSub(Sub.from(event.getPath()));
         else if (event.getType() == RefreshEvent.Type.DANMAKU) mPlayers.setDanmaku(Danmaku.from(event.getPath()));

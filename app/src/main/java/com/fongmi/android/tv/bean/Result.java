@@ -283,10 +283,6 @@ public class Result implements Parcelable {
         this.key = key;
     }
 
-    public String getLrc() {
-        return TextUtils.isEmpty(lrc) ? "" : lrc;
-    }
-
     public Long getPosition() {
         return position;
     }

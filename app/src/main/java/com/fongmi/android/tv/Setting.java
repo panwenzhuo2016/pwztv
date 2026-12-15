@@ -1,9 +1,6 @@
 package com.fongmi.android.tv;
 
-
 import android.content.Intent;
-import android.net.Uri;
-import android.os.Build;
 import android.provider.Settings;
 
 import com.github.catvod.utils.Prefers;
@@ -170,10 +167,6 @@ public class Setting {
         Prefers.put("change", change);
     }
 
-    public static boolean getUpdate() {
-        return Prefers.getBoolean("update", true);
-    }
-
     public static void putUpdate(boolean update) {
         Prefers.put("update", update);
     }
@@ -266,10 +259,6 @@ public class Setting {
         Prefers.put("subtitle_text_size", value);
     }
 
-    public static float getSubtitlePosition() {
-        return Prefers.getFloat("subtitle_position");
-    }
-
     public static void putSubtitlePosition(float value) {
         Prefers.put("subtitle_position", value);
     }
@@ -288,9 +277,5 @@ public class Setting {
 
     public static boolean hasCaption() {
         return new Intent(Settings.ACTION_CAPTIONING_SETTINGS).resolveActivity(App.get().getPackageManager()) != null;
-    }
-
-    public static boolean hasFileManager() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && (new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + App.get().getPackageName())).resolveActivity(App.get().getPackageManager()) != null || new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).resolveActivity(App.get().getPackageManager()) != null);
     }
 }

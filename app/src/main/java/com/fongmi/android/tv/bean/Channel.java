@@ -292,24 +292,12 @@ public class Channel {
         ImgUtil.load(getName(), getLogo(), view, false);
     }
 
-    public void switchLine(boolean next) {
-        List<?> urls = getUrls();
-        if (urls.isEmpty()) return;
-        int size = urls.size();
-        int step = next ? 1 : -1;
-        setLine((getLine() + step + size) % size);
-    }
-
     public String getCurrent() {
         return getUrls().isEmpty() ? "" : getUrls().get(getLine()).split("\\$")[0];
     }
 
     public boolean isOnly() {
         return getUrls().size() == 1;
-    }
-
-    public boolean isLast() {
-        return getUrls().isEmpty() || getLine() == getUrls().size() - 1;
     }
 
     public boolean hasCatchup() {

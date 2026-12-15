@@ -3,7 +3,6 @@ package com.fongmi.android.tv.ui.activity;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -29,7 +28,6 @@ import androidx.media3.common.Player;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
-import com.bumptech.glide.request.transition.Transition;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.source.SourceHealth;
 import com.fongmi.android.tv.api.source.SourceRating;
@@ -56,7 +54,6 @@ import com.fongmi.android.tv.event.ActionEvent;
 import com.fongmi.android.tv.event.ErrorEvent;
 import com.fongmi.android.tv.event.PlayerEvent;
 import com.fongmi.android.tv.event.RefreshEvent;
-import com.fongmi.android.tv.impl.CustomTarget;
 import com.fongmi.android.tv.model.SiteViewModel;
 import com.fongmi.android.tv.player.PlaybackSupport;
 import com.fongmi.android.tv.player.Players;
@@ -510,6 +507,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         App.removeCallbacks(mR4);
         // 记录原始影片身份防止切到同名异片。
         mFallback.target(item.getName(), item.getYear());
+        // 恢复观看记录并加载封面。
         checkHistory(item);
         // 查找换站后相同集数并保留原播放进度。
         if (isAutoMode() && !VideoRecovery.resume(mFallback, item, mHistory)) {
@@ -607,6 +605,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         // 为点播启用弱网策略并观察稳定播放。
         mPlayers.configureVodPlayback();
         result.getUrl().set(mQualityAdapter.getPosition());
+        // 更新播放封面和媒体信息。
         if (result.hasArtwork()) setArtwork(result.getArtwork());
         if (result.hasPosition()) mHistory.setPosition(result.getPosition());
         if (result.hasDesc()) setText(mBinding.content, R.string.detail_content, result.getDesc());
@@ -1057,24 +1056,12 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         App.post(mR2, 500);
     }
 
+    // 更新播放封面和媒体信息。
     private void setArtwork(String url) {
         mHistory.setVodPic(url);
         setMetadata();
-        setArtwork();
-    }
-
-    private void setArtwork() {
-        ImgUtil.load(this, mHistory.getVodPic(), new CustomTarget<>() {
-            @Override
-            public void onResourceReady(@NonNull Drawable resource, @Nullable Transition<? super Drawable> transition) {
-                mBinding.exo.setDefaultArtwork(resource);
-            }
-
-            @Override
-            public void onLoadFailed(@Nullable Drawable errorDrawable) {
-                mBinding.exo.setDefaultArtwork(errorDrawable);
-            }
-        });
+        // 加载播放器封面并保留失败占位图。
+        ImgUtil.loadArtwork(this, mHistory.getVodPic(), mBinding.exo);
     }
 
     private void setPartAdapter() {
@@ -1095,6 +1082,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         }
     }
 
+    // 恢复观看记录并加载封面。
     private void checkHistory(Vod item) {
         mHistory = History.find(getHistoryKey());
         mHistory = mHistory == null ? createHistory(item) : mHistory;
@@ -1108,7 +1096,8 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         setScale(getScale());
         setPartAdapter();
         setMetadata();
-        setArtwork();
+        // 加载播放器封面并保留失败占位图。
+        ImgUtil.loadArtwork(this, mHistory.getVodPic(), mBinding.exo);
     }
 
     private History createHistory(Vod item) {
@@ -1158,6 +1147,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         }
     }
 
+    // 同步影片信息和播放线路。
     private void updateVod(Vod item) {
         boolean id = !item.getId().isEmpty();
         boolean pic = !item.getPic().isEmpty();
@@ -1168,17 +1158,21 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         if (name) mHistory.setVodName(item.getName());
         if (name) mBinding.name.setText(item.getName());
         if (name) mBinding.widget.title.setText(item.getName());
+        // 合并线路并保留已选剧集。
         updateFlag(getFlag(), item.getFlags());
         if (pic || name) setMetadata();
         if (pic || name) updateKeep();
         if (name) setPartAdapter();
-        if (pic) setArtwork();
+        // 加载播放器封面并保留失败占位图。
+        if (pic) ImgUtil.loadArtwork(this, mHistory.getVodPic(), mBinding.exo);
         setText(item);
     }
 
+    // 合并线路并保留已选剧集。
     private void updateFlag(Flag activated, List<Flag> items) {
         items.forEach(item -> IntStream.range(0, mFlagAdapter.size()).mapToObj(i -> (Flag) mFlagAdapter.get(i))
                 .filter(item::equals).findFirst().ifPresentOrElse(target -> {
+                    // 批量合并新集并保持原有正倒序。
                     target.mergeEpisodes(item.getEpisodes(), mHistory.isRevSort());
                     if (target.equals(activated)) setEpisodeAdapter(target.getEpisodes());
                 }, () -> mFlagAdapter.add(item)));
@@ -1226,6 +1220,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         if (isRedirect()) return;
         if (event.getType() == RefreshEvent.Type.DETAIL) getDetail();
         else if (event.getType() == RefreshEvent.Type.PLAYER) onRefresh();
+        // 同步影片信息和播放线路。
         else if (event.getType() == RefreshEvent.Type.VOD) updateVod(event.getVod());
         else if (event.getType() == RefreshEvent.Type.SUBTITLE) mPlayers.setSub(Sub.from(event.getPath()));
         else if (event.getType() == RefreshEvent.Type.DANMAKU) mPlayers.setDanmaku(Danmaku.from(event.getPath()));
