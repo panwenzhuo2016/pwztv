@@ -1,0 +1,589 @@
+{
+  "testedAt": "2026-12-15",
+  "rounds": 2,
+  "vodCount": 111,
+  "liveCount": 26,
+  "disabledVod": [
+    "douban",
+    "dytt",
+    "feifan_alt",
+    "feifan_backup",
+    "hd1080",
+    "hd1080_backup",
+    "jisu",
+    "liangzi",
+    "ruyi",
+    "subo",
+    "uku_backup",
+    "xinlang",
+    "暴風",
+    "索尼"
+  ],
+  "disabledLive": [
+    "16万•MV",
+    "MemoryC•综合",
+    "Ray•综合",
+    "YanG•体育",
+    "YanG•直播",
+    "YanG•综合",
+    "YuanHsing•油管",
+    "YueChan•综合",
+    "俊于•综合",
+    "初秋语•ipv4",
+    "国内补充",
+    "肥猫•综合",
+    "范明明•ipv6",
+    "范明明•电台1",
+    "范明明•电台2"
+  ],
+  "entries": {
+    "source_probe_v2_live_063b4051-dc78-3e73-96bd-417d4a83201d": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_0ff6b57a-3cc6-3bee-bda4-2e09dbf2bd4e": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_114fe160-3863-34ed-8d8d-6cdfe078091c": {
+      "score": 0,
+      "status": 3
+    },
+    "source_probe_v2_live_1205b744-c51a-3d72-a9b9-7b22982b85e9": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_live_14e653cf-413f-3408-b35c-f374c0a0e5ef": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_3d742c12-1e24-3224-9634-4a4cb73fe7dd": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_3eb90c50-2583-341f-b29c-0214d7746a27": {
+      "score": 70,
+      "status": 1
+    },
+    "source_probe_v2_live_42ea834e-acdf-3a25-afb5-cb8c10480118": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_live_5a795860-36df-3e9d-a64a-25623a927b4a": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_5d1cbf40-c865-3d40-812d-df90e59a1a28": {
+      "score": 40,
+      "status": 8
+    },
+    "source_probe_v2_live_6b35b057-dab4-39c0-99f5-50bf09d63035": {
+      "score": 70,
+      "status": 1
+    },
+    "source_probe_v2_live_7f54de98-c006-31ef-9f20-62e5e2811fc0": {
+      "score": 70,
+      "status": 1
+    },
+    "source_probe_v2_live_7fdf0125-1604-3e6d-8433-457b1ffdfd44": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_807f8838-2691-3fde-9853-511b6373739f": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_8a133ae3-a40e-39e8-b625-b57ac12aae94": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_96629b7c-ce9e-3323-b0e0-eae519f98bdd": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_a3cd9ebc-c29f-3d0f-ba26-b5046fe363ff": {
+      "score": 70,
+      "status": 1
+    },
+    "source_probe_v2_live_a7ac7557-3578-3791-8589-2a7d9cdf31cb": {
+      "score": 53,
+      "status": 1
+    },
+    "source_probe_v2_live_ab2c7ef6-183f-3164-9985-3c21eb643b0a": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_b7877960-8116-34f7-9c3e-1b0ddc5497af": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_ce03c058-a716-3349-8dd2-d4a09573d0fb": {
+      "score": 40,
+      "status": 8
+    },
+    "source_probe_v2_live_d2078c40-896a-3500-9d3c-e13ed9dddaf4": {
+      "score": 40,
+      "status": 8
+    },
+    "source_probe_v2_live_ec1c5851-3a94-326b-b7a8-2c353b0d7523": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_f77a4daa-d4fa-31f4-b96e-c75e45fe8757": {
+      "score": 70,
+      "status": 1
+    },
+    "source_probe_v2_live_f816f3b9-bb14-3433-b3c0-2c59fd31f343": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_live_f88926a2-da90-39ae-abbc-0722d964f924": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_05856b9d-df0a-3ada-a40f-8c84dc0feeb2": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_05c678b6-b0c6-3f2f-978b-40a0ad2ec0b2": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_060b6588-1353-398d-834b-7d02fd2840b2": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_064e7dc4-3082-3670-a76c-255650b73d17": {
+      "score": 60,
+      "status": 1
+    },
+    "source_probe_v2_vod_0a6e1941-7c4a-3395-95ea-29b2510dfe7d": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_0b5bbf85-bd62-368b-92cc-38a2eeba01d7": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_0c292aac-e5e7-3d1f-acf3-4429c3b565fd": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_0ca0e6ea-353f-3ba1-902d-34121d69f261": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_0f5d1bdf-246b-3c49-9d22-0c2c2c2b1086": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_13e9fc53-f99d-329d-91b6-65733d7b470b": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_16337366-1050-3445-8752-b6c03adb7ff6": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_17aefa3f-1e1d-35a8-bc16-71ff33cb88f5": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_18b33f7d-1cf6-3f6a-978f-5bb7f721b211": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_1a66a4d5-ef12-31a8-9c2b-6d81cf059109": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_1c46ae71-9350-3bd2-a93a-6c02ddb75275": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_1c7d4926-ac73-38a8-aec9-0808060d927b": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_1c809b19-fd81-3f19-978a-01a09fd6b60d": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_1d9fb828-d0fb-3ec0-b64e-77df7c597d34": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_205c5e87-948b-3181-834d-82310ac2d775": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_251454fd-3581-3b61-af9c-ab6879464409": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_27b02c63-9711-3fc6-8c73-77161902d5c4": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_27b49981-c282-372a-b526-ff9c7069dc2f": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_2ad80db8-5dd9-3c3a-8127-4f5cbeb406db": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_2c5f04fe-3ef9-3048-96b7-2a69cd896479": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_2c6d3a5a-d49e-3e9d-8111-3850c257712f": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_2c90967c-bd8c-3679-97b9-7054f1a67244": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_2ec13f25-22f3-3ff8-a8ea-89064256d0e7": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_33122271-43ca-3c49-a4e3-df8d81b59fa5": {
+      "score": 40,
+      "status": 3
+    },
+    "source_probe_v2_vod_361412b3-b04b-3388-9111-c75ced79e332": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_382f274b-aa61-3a06-80ce-c07780d3f936": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_39f54350-062f-311b-ab1e-991419a5c338": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_3b6f716f-0c88-3dfd-87a2-1968db475649": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_3c64b62d-7a00-36e8-923d-132b61b4861d": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_3f3dfc7d-ec7f-313a-9768-27450750d9c1": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_3ff1f192-db97-35fe-b74b-a01d38499faa": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_418dcfc3-4d9f-36b3-a540-ca9d6731939f": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_4201127b-ae69-3c25-a206-480e8777ed4e": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_43b024b2-3355-3616-af24-1fbdf402d64f": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_4672ad4b-918b-3118-8ee5-fe1eef88ffe2": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_48f2fe84-44de-379d-bf18-e2f94e0b96cf": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_490db886-5d6c-3428-807b-3787eff6bc19": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_5086cd74-2814-340f-9975-9cf3f93a79e9": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_51ce4667-e726-3db7-a040-5b61578951b3": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_536bc749-fc3f-30d1-9ad5-38be445bfd15": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_538605a0-1b07-3071-bc7e-730246880400": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_54be57d6-edb2-3703-90be-df4fe1e5fc03": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_5758d706-69d7-336b-827d-30d12aae0ac3": {
+      "score": 0,
+      "status": 3
+    },
+    "source_probe_v2_vod_5c653178-a217-3cfb-ac5a-0072752484d1": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_5d6ca0aa-6ea3-30bc-8ae4-3bd1fbae255b": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_5e5da78b-4ec2-36e5-a7f1-f814510a4c93": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_632be7d3-8379-31e7-92ba-5900c2bf51a1": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_6c63408c-5d80-3c19-900b-23b46f3e7369": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_6e5ea346-521d-3e3f-aa26-799a720456c0": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_7030fb48-f392-3260-a85d-55cd83230404": {
+      "score": 40,
+      "status": 3
+    },
+    "source_probe_v2_vod_705a95b8-b294-3b51-9d32-8a840b0cf523": {
+      "score": 60,
+      "status": 2
+    },
+    "source_probe_v2_vod_72fb5900-851e-3470-a4b3-f400718832b4": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_76f18bd7-d9ad-348d-b2c5-d75e9f79aa34": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_77f6d684-0f08-37b4-acc7-4653e05ae8a2": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_79742f15-2e48-3110-866e-fcb8f9cf847c": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_7993c5b0-b397-3952-a310-4391e4762c9a": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_7a10a89e-7ce6-363f-bd65-69d7d77bf212": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_7c70fb1e-bc72-31fa-9491-9a745b4f6e51": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_7ceaeb25-6bb4-31fb-90f6-07c68acaaea5": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_7f568a15-df5d-390a-ae86-aee5644b8b1d": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_8299e708-1587-3019-96b7-6614c622a389": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_86bd0a04-9723-327e-9f3c-d84959f26aa1": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_8e31d067-41d8-3105-bfc6-095e786dd956": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_9891462a-d869-3ddd-bfed-20bbbd737a7d": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_9f23f576-fbb1-38ac-bc36-a0da26990cb3": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_a012151e-61ee-32dd-bb72-bfe704ed3e32": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_a18967a4-d3c3-3d58-aba7-d37250a69c9d": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_a25bca78-efe4-3bbc-bcbb-17d846198bd6": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_a3662743-27e5-3d87-856a-6f7370989bfb": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_a491750a-4ff5-3b54-a7a1-e0c989be6a4e": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_a4aa1eda-68d3-3e70-aceb-a35c21abaf60": {
+      "score": 40,
+      "status": 3
+    },
+    "source_probe_v2_vod_a5122cff-c6bf-34db-9604-55e23e6ffdac": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_a5240790-86c0-3bc2-a211-8621d543a44d": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_acfd7764-64bf-36d6-b4ee-989617a73a5f": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_b0df85b6-ff8d-34e3-937f-99226e069c30": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_b17f7779-f5cd-3967-9745-bd7282badc68": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_b7b4fe50-a8af-3b34-843f-c98ad0768c09": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_b88fc572-75b6-3beb-bb2d-d4a9c7496396": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_ba326ad1-131b-33c5-bc42-f65b31def0cf": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_bf7ea550-1128-3e43-a67a-6de4f29ea67a": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_c6067f2e-d3ae-38fc-8514-de83665176d2": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_c93d4d5a-1b7d-3f4e-8f52-1da265e8e941": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_c9bcebe3-f550-35bc-a8ac-b156cf1304af": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_cbcb8b9f-5653-3ed8-aa07-20896171f2c4": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_cfc42143-735b-3ad0-be8b-38d2e758f63e": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_cfd250f1-142b-341b-ae98-68a2c51fbd43": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_d00a27c6-50a4-30a3-9777-22b81d8a4968": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_d617866a-314e-34c0-b97e-dcd8972446b9": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_d7043e00-e94b-30ad-a6d0-280b4ea68320": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_d750e2b8-92a4-39c0-b01f-45d68d6aef76": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_d7eb4f0c-c3ad-3ebc-bf1b-10726e1748ef": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_db915dfd-0868-3ce3-815a-be4f5c3fc8c8": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_de2dd94c-39b1-32a9-b579-684050f44d61": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_df7efded-3eb6-3880-a80e-d499d30c1d18": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_e1c75cf7-c017-3664-8776-30c9e8f75b3f": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_e1d34962-b648-385b-8be2-7963dd88b331": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_ea730a2a-6132-3f43-a0d5-aac6667397ff": {
+      "score": 20,
+      "status": 2
+    },
+    "source_probe_v2_vod_eb2d63c2-cda3-31d4-816d-248f8f0ac923": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_ec3c3bd3-3a67-30a8-ac4b-845a4ac8062f": {
+      "score": 80,
+      "status": 1
+    },
+    "source_probe_v2_vod_ef95f88b-a1d1-3d7b-8838-4730ffcd12e3": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_efe9898d-ea55-38f7-bbbb-4610d26f7c89": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_f24e84b5-59e5-3f2b-9174-0343e5dc0d0b": {
+      "score": 0,
+      "status": 5
+    },
+    "source_probe_v2_vod_f6b6af0c-1e89-3eba-8bfe-6bf21c92ee2e": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_f76ffdec-7db8-3368-9791-7b0df4ab1f64": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_f8b577ee-c82a-3579-babf-4dd1af3795ae": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_f91f6d3e-54b8-3c1f-8672-7b72ecdfced8": {
+      "score": 0,
+      "status": 4
+    },
+    "source_probe_v2_vod_fa3985b2-b65d-36f4-a668-c4182c67fa74": {
+      "score": 20,
+      "status": 2
+    }
+  }
+}

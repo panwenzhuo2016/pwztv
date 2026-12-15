@@ -76,6 +76,8 @@ import org.greenrobot.eventbus.ThreadMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Optional;
 
 public class TvHomeActivity extends BaseActivity implements CustomTitleView.Listener, VodPresenter.OnClickListener, FuncPresenter.OnClickListener, HistoryPresenter.OnClickListener {
@@ -90,6 +92,7 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     private Clock mClock;
     private HomeFeed feed;
     private int categoryCount;
+    private final Map<String, ArrayObjectAdapter> categoryRows = new HashMap<>();
     private final Object loading = new Object();
 
     private Site getHome() {
@@ -191,6 +194,10 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
             setTitle();
             if (result.hasMsg()) Notify.show(result.getMsg());
             mAdapter.remove(loading);
+            // 换源或退出时取消剩余片单。
+            if (feed != null) feed.close();
+            int index = getRecommendIndex();
+            if (index >= 0 && mAdapter.size() > index) mAdapter.removeItems(index, mAdapter.size() - index);
             // 展示电视精选卡和可横向浏览的推荐。
             addVideo(mResult = result);
             Cache.clear().put(result);
@@ -298,22 +305,31 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         // 追加可用遥控器横向浏览的片单。
         else addShelf(null, items, style);
         categoryCount = 0;
+        categoryRows.clear();
         // 准备当前来源的全部有效分类。
         feed = new HomeFeed(mViewModel, getHome(), result, (type, videos) -> {
-            // 追加可用遥控器横向浏览的片单。
-            addShelf(type.getTypeName(), videos, categoryCount++ % 2 == 0 ? new Style("rect", 1.4f) : Style.rect());
+            ArrayObjectAdapter existing = categoryRows.get(type.getTypeId());
+            if (existing != null) {
+                existing.setItems(videos, new BaseDiffCallback<Vod>());
+                // 接近末行时只请求下一个分类首页。
+                if (feed != null && mBinding.recycler.getSelectedPosition() >= mAdapter.size() - 2) feed.next();
+            } else {
+                // 追加可用遥控器横向浏览的片单。
+                categoryRows.put(type.getTypeId(), addShelf(type.getTypeName(), videos, categoryCount++ % 2 == 0 ? new Style("rect", 1.4f) : Style.rect()));
+            }
         });
         // 接近末行时只请求下一个分类首页。
         feed.next();
     }
 
     // 追加可用遥控器横向浏览的片单。
-    private void addShelf(String title, List<Vod> items, Style style) {
-        if (items.isEmpty()) return;
+    private ArrayObjectAdapter addShelf(String title, List<Vod> items, Style style) {
+        if (items.isEmpty()) return null;
         if (title != null) mAdapter.add(title);
         ArrayObjectAdapter adapter = new ArrayObjectAdapter(new VodPresenter(this, style));
         adapter.setItems(items, new BaseDiffCallback<Vod>());
         mAdapter.add(new ListRow(adapter));
+        return adapter;
     }
 
     private void setFunc() {

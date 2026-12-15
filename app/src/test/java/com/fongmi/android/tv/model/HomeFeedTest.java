@@ -6,6 +6,7 @@ import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.utils.ImgUtil;
 
 import org.junit.Test;
 
@@ -95,8 +96,10 @@ public class HomeFeedTest {
         when(model.loadCategory(eq(site), anyString(), eq("1"), eq(true), any())).thenReturn(loaded);
         List<Runnable> tasks = new ArrayList<>(), posts = new ArrayList<>();
         List<String> shown = new ArrayList<>();
-        try (var app = mockStatic(App.class); var vod = mockStatic(VodConfig.class)) {
+        try (var app = mockStatic(App.class); var vod = mockStatic(VodConfig.class);
+             var cache = mockStatic(HomeCache.class); var images = mockStatic(ImgUtil.class)) {
             vod.when(VodConfig::get).thenReturn(config);
+            cache.when(HomeCache::get).thenReturn(mock(HomeCache.class));
             app.when(() -> App.submit(any(Runnable.class))).thenAnswer(call -> {
                 tasks.add(call.getArgument(0));
                 return mock(Future.class);
@@ -146,8 +149,10 @@ public class HomeFeedTest {
         when(model.loadCategory(eq(site), anyString(), eq("1"), eq(true), any())).thenReturn(null, loaded, loaded);
         List<Runnable> tasks = new ArrayList<>(), posts = new ArrayList<>();
         List<String> titles = new ArrayList<>();
-        try (var app = mockStatic(App.class); var vod = mockStatic(VodConfig.class)) {
+        try (var app = mockStatic(App.class); var vod = mockStatic(VodConfig.class);
+             var cache = mockStatic(HomeCache.class); var images = mockStatic(ImgUtil.class)) {
             vod.when(VodConfig::get).thenReturn(config);
+            cache.when(HomeCache::get).thenReturn(mock(HomeCache.class));
             app.when(() -> App.submit(any(Runnable.class))).thenAnswer(call -> {
                 tasks.add(call.getArgument(0));
                 return mock(Future.class);
@@ -185,6 +190,52 @@ public class HomeFeedTest {
             // 接近末行时只请求下一个分类首页。
             feed.next();
             assertEquals(3, tasks.size());
+        }
+    }
+    // 缓存先展示，网络结果更新同一分类。
+    @Test public void cachedCategoryAppearsBeforeRefresh() throws Exception {
+        Site site = mock(Site.class);
+        SiteViewModel model = mock(SiteViewModel.class);
+        VodConfig config = mock(VodConfig.class);
+        when(config.getHome()).thenReturn(site);
+        Class type = mock(Class.class);
+        when(type.getTypeId()).thenReturn("movie");
+        when(type.getTypeName()).thenReturn("movie");
+        Result home = mock(Result.class), cached = mock(Result.class), fresh = mock(Result.class);
+        when(home.getTypes()).thenReturn(List.of(type));
+        Vod oldItem = video("old"), newItem = video("new");
+        when(cached.getList()).thenReturn(List.of(oldItem));
+        when(fresh.getList()).thenReturn(List.of(newItem));
+        when(cached.getPageCount()).thenReturn(1);
+        when(fresh.getPageCount()).thenReturn(1);
+        // 读取指定来源的分类内容。
+        when(model.loadCategory(eq(site), eq("movie"), eq("1"), eq(true), any())).thenReturn(fresh);
+        HomeCache store = mock(HomeCache.class);
+        // 读取已缓存的首页或分类内容。
+        when(store.read("cached")).thenReturn(cached);
+        List<Runnable> tasks = new ArrayList<>(), posts = new ArrayList<>();
+        List<List<Vod>> shown = new ArrayList<>();
+        try (var app = mockStatic(App.class); var vod = mockStatic(VodConfig.class);
+             var cache = mockStatic(HomeCache.class); var images = mockStatic(ImgUtil.class)) {
+            vod.when(VodConfig::get).thenReturn(config);
+            cache.when(HomeCache::get).thenReturn(store);
+            cache.when(() -> HomeCache.key(eq(site), eq("movie"), eq("1"), anyMap())).thenReturn("cached");
+            app.when(() -> App.submit(any(Runnable.class))).thenAnswer(call -> { tasks.add(call.getArgument(0)); return mock(Future.class); });
+            app.when(() -> App.post(any(Runnable.class))).thenAnswer(call -> posts.add(call.getArgument(0)));
+            // 准备当前来源的全部有效分类。
+            HomeFeed feed = new HomeFeed(model, site, home, (category, items) -> shown.add(List.copyOf(items)));
+            // 接近末行时只请求下一个分类首页。
+            feed.next();
+            tasks.get(0).run();
+            assertEquals(2, posts.size());
+            posts.get(0).run();
+            assertEquals(List.of(List.of(oldItem)), shown);
+            posts.get(1).run();
+            assertEquals(List.of(List.of(oldItem), List.of(newItem)), shown);
+            // 原子保存有效内容并限制磁盘占用。
+            verify(store).write("cached", fresh);
+            // 换源或退出时取消剩余片单。
+            feed.close();
         }
     }
 }

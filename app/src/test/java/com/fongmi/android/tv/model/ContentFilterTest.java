@@ -114,8 +114,8 @@ public class ContentFilterTest {
         }
     }
 
-    // 搜索评分保留原始匹配结果且展示内容已过滤。
-    @Test public void searchRatesOriginalResponseButPublishesFilteredResult() throws Exception {
+    // 搜索结果发布前先过滤不适宜内容。
+    @Test public void searchPublishesFilteredResult() throws Exception {
         SiteViewModel model = mock(SiteViewModel.class);
         Site site = mock(Site.class);
         // 构造包含名称、类型和标签的来源影片。
@@ -129,10 +129,10 @@ public class ContentFilterTest {
             // 后台搜索并仅发布本轮有效结果。
             task.run(2).run();
             // 仅在当前搜索轮次发布异步返回结果。
-            verify(model).publishSearch(2, result, site, true);
+            verify(model).publishSearch(2, result);
             assertTrue(result.getList().isEmpty());
             // 结束当前来源并更新本轮搜索进度。
-            verify(model).finishSearch(2, site, false);
+            verify(model).finishSearch(2, site);
         }
     }
 }

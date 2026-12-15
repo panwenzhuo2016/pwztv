@@ -30,7 +30,18 @@ public final class UnifiedEntryActivity extends Activity {
         // 获取直播页面类型。
         // 获取首页类型。
         Class<? extends Activity> target = cast ? ScreenRoutes.cast() : live ? ScreenRoutes.live() : ScreenRoutes.home();
-        startActivity(new Intent(original).setClass(this, target));
+        // 桌面入口不将任务复用标记传给目标首页。
+        startActivity(forwardIntent(original, target));
         finish();
+    }
+
+    // 桌面入口不将任务复用标记传给目标首页。
+    private Intent forwardIntent(Intent original, Class<? extends Activity> target) {
+        Intent next = new Intent(original).setClass(this, target);
+        if (Intent.ACTION_MAIN.equals(original.getAction())
+                && (original.hasCategory(Intent.CATEGORY_LAUNCHER) || original.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))) {
+            next.setFlags(next.getFlags() & ~(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+        }
+        return next;
     }
 }

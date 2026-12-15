@@ -14,23 +14,30 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.Priority;
 import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.RequestManager;
 import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.model.LazyHeaders;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
+import com.bumptech.glide.signature.ObjectKey;
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.api.config.VodConfig;
+import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.impl.CustomTarget;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Json;
 import com.google.common.net.HttpHeaders;
 
 import java.util.Map;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import jahirfiquitiva.libs.textdrawable.TextDrawable;
 
@@ -85,7 +92,7 @@ public class ImgUtil {
                 view.setImageDrawable(fallback);
                 return;
             }
-            RequestBuilder<Drawable> builder = manager.load(getUrl(url)).placeholder(fallback).error(fallback);
+            RequestBuilder<Drawable> builder = manager.load(getUrl(url)).signature(new ObjectKey(url)).diskCacheStrategy(DiskCacheStrategy.DATA).placeholder(fallback).error(fallback);
             if (vod) builder.centerCrop();
             else builder.fitCenter();
             // 记录图片请求结果并由Glide显示最终占位图。
@@ -96,6 +103,24 @@ public class ImgUtil {
             if (manager != null) manager.clear(view);
             view.setImageDrawable(fallback);
             e.printStackTrace();
+        }
+    }
+
+    // 预存已加载首页影片的原始封面。
+    public static void prefetch(List<Vod> videos) {
+        try {
+            RequestManager manager = Glide.with(App.get());
+            Set<String> seen = new HashSet<>();
+            for (Vod video : videos) {
+                if (video == null || video.getPic().isEmpty() || !seen.add(video.getPic())) continue;
+                try {
+                    manager.downloadOnly().load(getUrl(video.getPic())).signature(new ObjectKey(video.getPic())).priority(Priority.LOW).preload();
+                } catch (RuntimeException error) {
+                    SpiderDebug.log("image", "key=%s,prefetch=%s", Integer.toHexString(video.getPic().hashCode()), error.getClass().getSimpleName());
+                }
+            }
+        } catch (RuntimeException error) {
+            SpiderDebug.log("image", "prefetch=%s", error.getClass().getSimpleName());
         }
     }
 

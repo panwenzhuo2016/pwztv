@@ -101,7 +101,7 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
     private EpgData mRetryEpg;
     private Channel mChannel;
     private final java.util.Set<String> mFailedLines = new java.util.HashSet<>();
-    private boolean mLineSuccessRecorded, mLineFailureRecorded;
+    private boolean mLineSuccessRecorded;
     private Group mGroup;
     private Runnable mR1;
     private Runnable mR2;
@@ -749,7 +749,6 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
         // 确保当前线路未被标记且保留恢复入口。
         if (mChannel == null || !prepareLine()) return;
         mLineSuccessRecorded = false;
-        mLineFailureRecorded = false;
         if (item == null) {
             LiveConfig.get().setKeep(mChannel);
             mViewModel.getUrl(mChannel);
@@ -946,8 +945,6 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
                 break;
             case PlayerEvent.STABLE:
                 if (mChannel != null && !mLineSuccessRecorded) {
-                    // 记录直播线路播放结果。
-                    SourceRating.recordLine(mChannel.getCurrent(), true);
                     mLineSuccessRecorded = true;
                     setInfo();
                 }
@@ -991,11 +988,6 @@ public class MobileLiveActivity extends BaseActivity implements CustomKeyDown.Li
     // 显示原始错误并沿用直播恢复流程。
     public void onErrorEvent(ErrorEvent event) {
         if (!event.getTag().equals(tag)) return;
-        if (mChannel != null && !mLineFailureRecorded) {
-            // 记录直播线路播放结果。
-            SourceRating.recordLine(mChannel.getCurrent(), false);
-            mLineFailureRecorded = true;
-        }
         // 清除失效轨道并区分超时与其他错误。
         boolean timeout = PlaybackSupport.reportFailure(this, mPlayers, event, this::showProgress, this::showError);
         // 重置失败的播放并按原时机恢复。

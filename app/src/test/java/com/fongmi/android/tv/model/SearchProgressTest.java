@@ -22,23 +22,6 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 public class SearchProgressTest {
-    // 搜索评分只接受片名包含关键词的有效结果。
-    @Test public void unrelatedResultsAreNotRatedAsSuccess() {
-        Result result = mock(Result.class);
-        Vod item = mock(Vod.class);
-        when(result.getList()).thenReturn(List.of(item));
-        when(item.getName()).thenReturn("Movie 1212");
-        try (MockedStatic<Trans> converter = mockStatic(Trans.class)) {
-            converter.when(() -> Trans.t2s(anyString())).thenAnswer(call -> call.getArgument(0));
-            // 判断返回内容是否匹配当前搜索词。
-            assertTrue(SearchTask.matchesKeyword("1212", result));
-            // 判断返回内容是否匹配当前搜索词。
-            assertFalse(SearchTask.matchesKeyword("unrelated", result));
-            // 判断返回内容是否匹配当前搜索词。
-            assertFalse(SearchTask.matchesKeyword(" ", result));
-        }
-    }
-
     // 验证任务完成、取消及旧轮次不会错误更新进度。
     @Test public void tracksCompletionAndIgnoresCancelledGeneration() {
         ArchTaskExecutor.getInstance().setDelegate(new TaskExecutor() {
@@ -66,7 +49,7 @@ public class SearchProgressTest {
                 when(task.run(anyInt())).thenAnswer(invocation -> {
                     int generation = invocation.getArgument(0);
                     // 结束当前来源并更新本轮搜索进度。
-                    return (Runnable) () -> owner.finishSearch(generation, site, false);
+                    return (Runnable) () -> owner.finishSearch(generation, site);
                 });
                 return task;
             });
@@ -132,7 +115,7 @@ public class SearchProgressTest {
                 when(task.run(anyInt())).thenAnswer(invocation -> {
                     int generation = invocation.getArgument(0);
                     // 结束当前来源并更新本轮搜索进度。
-                    return (Runnable) () -> model.finishSearch(generation, site, false);
+                    return (Runnable) () -> model.finishSearch(generation, site);
                 });
                 return task;
             });
@@ -186,15 +169,15 @@ public class SearchProgressTest {
             // 后台搜索并仅发布本轮有效结果。
             task.run(10).run();
             // 结束当前来源并更新本轮搜索进度。
-            verify(model).finishSearch(7, site, false);
+            verify(model).finishSearch(7, site);
             // 结束当前来源并更新本轮搜索进度。
-            verify(model).finishSearch(8, site, true);
+            verify(model).finishSearch(8, site);
             // 结束当前来源并更新本轮搜索进度。
-            verify(model).finishSearch(9, site, true);
+            verify(model).finishSearch(9, site);
             // 结束当前来源并更新本轮搜索进度。
-            verify(model).finishSearch(10, site, false);
-            verify(model).publishSearch(eq(7), any(Result.class), eq(site), isNull());
-            verify(model, never()).publishSearch(eq(8), any(Result.class), eq(site), any());
+            verify(model).finishSearch(10, site);
+            verify(model).publishSearch(eq(7), any(Result.class));
+            verify(model, never()).publishSearch(eq(8), any(Result.class));
         }
     }
 }

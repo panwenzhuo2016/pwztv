@@ -135,8 +135,9 @@ public class VodFragment extends BaseFragment implements ConfigCallback, SiteCal
     private void setAdapter(Result result) {
         setTitle();
         if (result.hasMsg()) Notify.show(result.getMsg());
+        mAdapter.clear();
         mAdapter.addAll(mResult = result);
-        mBinding.pager.getAdapter().notifyDataSetChanged();
+        mBinding.pager.setAdapter(new PageAdapter(getChildFragmentManager()));
         // 仅在当前分类支持筛选时显示筛选按钮。
         setFabVisible(0);
         hideProgress();

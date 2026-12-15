@@ -26,17 +26,29 @@ public final class SourceProbeStore {
 
     // 根据点播配置定位检测记录。
     public static String key(Site site) {
+        // 根据指定扩展内容定位点播检测记录。
+        return key(site, site.getExt());
+    }
+
+    // 根据指定扩展内容定位点播检测记录。
+    public static String key(Site site, String ext) {
         Map<String, String> headers = site.getHeader();
         // 按来源类型及配置生成独立检测标识。
-        return key("vod", site.getKey() + "\n" + site.getApi() + "\n" + site.getJar() + "\n" + site.getExt()
+        return key("vod", site.getKey() + "\n" + site.getApi() + "\n" + site.getJar() + "\n" + ext
                 + "\n" + (headers == null ? "" : new TreeMap<>(headers)));
     }
 
     // 根据直播配置定位检测记录。
     public static String key(Live live) {
+        // 根据指定名称和直播配置定位检测记录。
+        return key(live, live.getName());
+    }
+
+    // 根据指定名称和直播配置定位检测记录。
+    public static String key(Live live, String name) {
         Map<String, String> headers = live.getHeaders();
         // 按来源类型及配置生成独立检测标识。
-        return key("live", live.getName() + "\n" + live.getUrl() + "\n" + live.getApi() + "\n" + live.getExt()
+        return key("live", name + "\n" + live.getUrl() + "\n" + live.getApi() + "\n" + live.getExt()
                 + "\n" + live.getJar() + "\n" + (headers == null ? "" : new TreeMap<>(headers)));
     }
 

@@ -32,7 +32,7 @@ public class TvLiveDialog implements LiveAdapter.OnClickListener {
         this.adapter = new LiveAdapter(this);
         this.callback = (LiveCallback) activity;
         this.binding = TvDialogLiveBinding.inflate(LayoutInflater.from(activity));
-        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).setNeutralButton(R.string.source_probe_retest, null).create();
+        this.dialog = new MaterialAlertDialogBuilder(activity).setView(binding.getRoot()).create();
     }
 
     // 启用电视弹窗操作模式。
@@ -60,8 +60,6 @@ public class TvLiveDialog implements LiveAdapter.OnClickListener {
     private void setDialog() {
         // 展示非空电视列表并设置统一宽度。
         if (!TvListDialog.show(dialog, adapter.getItemCount())) return;
-        // 配置全源重测并在检测进度变化时刷新列表。
-        SourceProbeDialog.bind(dialog, binding.recycler, adapter::refresh);
     }
 
     @Override

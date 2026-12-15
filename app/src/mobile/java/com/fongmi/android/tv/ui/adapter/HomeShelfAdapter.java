@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapter.Shelf> {
-    private record Row(String title, Tiles tiles, Runnable more) {}
+    private record Row(String key, String title, Tiles tiles, Runnable more) {}
     private final List<Row> rows = new ArrayList<>();
     private final Activity activity;
     private final VodAdapter.OnClickListener listener;
@@ -46,9 +46,16 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
     public void append(Class type, List<Vod> items) {
         if (items.isEmpty()) return;
         String title = type == null ? activity.getString(R.string.home_latest) : type.getTypeName();
+        String key = type == null ? "" : type.getTypeId();
+        if (type != null) for (Row row : rows) if (key.equals(row.key())) {
+            // 更新缓存片单并保留横向滚动位置。
+            row.tiles().update(items);
+            if (rows.indexOf(row) == rows.size() - 1) next.run();
+            return;
+        }
         // 绑定当前片单的海报数据。
         boolean featured = type != null && categoryCount++ % 2 == 0;
-        rows.add(new Row(title, new Tiles(items, featured, title), type == null ? null : () -> open.accept(type)));
+        rows.add(new Row(key, title, new Tiles(items, featured, title), type == null ? null : () -> open.accept(type)));
         notifyItemInserted(rows.size() - 1);
     }
 
@@ -62,7 +69,7 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
             return;
         }
         // 绑定当前片单的海报数据。
-        Row row = new Row(activity.getString(R.string.home_resume), new Tiles(items, false, ""), () -> HistoryActivity.start(activity));
+        Row row = new Row("history", activity.getString(R.string.home_resume), new Tiles(items, false, ""), () -> HistoryActivity.start(activity));
         if (hasHistory) {
             rows.set(0, row);
             notifyItemChanged(0);
@@ -109,7 +116,7 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
     }
 
     private final class Tiles extends RecyclerView.Adapter<Tile> {
-        private final List<?> items;
+        private List<?> items;
         private final boolean featured;
         private final String category;
 
@@ -118,6 +125,12 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
             this.items = items;
             this.featured = featured;
             this.category = category;
+        }
+
+        // 更新缓存片单并保留横向滚动位置。
+        void update(List<?> items) {
+            this.items = items;
+            notifyDataSetChanged();
         }
 
         // 返回片单大小。

@@ -53,6 +53,9 @@ public class Site implements Parcelable {
     private String ext;
 
     @Ignore
+    private transient String configuredExt;
+
+    @Ignore
     @SerializedName("jar")
     private String jar;
 
@@ -111,6 +114,7 @@ public class Site implements Parcelable {
             Site site = App.gson().fromJson(element, Site.class);
             if (site.getJar().isEmpty()) site.setJar(spider);
             site.setApi(UrlUtil.convert(site.getApi()));
+            // 保留配置原值并允许加载后更新扩展内容。
             site.setExt(UrlUtil.convert(site.getExt()));
             return site.trans();
         } catch (Exception e) {
@@ -156,8 +160,15 @@ public class Site implements Parcelable {
         return TextUtils.isEmpty(ext) ? "" : ext;
     }
 
+    // 保留配置原值并允许加载后更新扩展内容。
     public void setExt(String ext) {
         this.ext = ext.trim();
+        if (configuredExt == null) configuredExt = this.ext;
+    }
+
+    // 返回当前来源最初配置的扩展内容。
+    public String getConfiguredExt() {
+        return configuredExt == null ? getExt() : configuredExt;
     }
 
     public String getJar() {

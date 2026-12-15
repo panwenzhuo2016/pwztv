@@ -63,200 +63,95 @@ public class SourceRatingTest {
         assertEquals(site.getHeader(), restored.getHeader());
         assertEquals("agent", restored.getHeader().get("User-Agent"));
     }
-    // 反查检测结果并验证评分与等待状态隔离。
-    @Test public void probeResultsSurviveReadBackAndAffectRanking() {
-        Map<String, Integer> numbers = new HashMap<>();
-        Map<String, String> strings = new HashMap<>();
-        SharedPreferences prefs = mock(SharedPreferences.class);
-        SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
-        when(prefs.getInt(anyString(), anyInt())).thenAnswer(call -> numbers.getOrDefault(call.getArgument(0), call.getArgument(1)));
-        when(prefs.getString(anyString(), anyString())).thenAnswer(call -> strings.getOrDefault(call.getArgument(0), call.getArgument(1)));
-        when(prefs.edit()).thenReturn(editor);
-        when(editor.putInt(anyString(), anyInt())).thenAnswer(call -> { numbers.put(call.getArgument(0), call.getArgument(1)); return editor; });
-        when(editor.putString(anyString(), anyString())).thenAnswer(call -> { strings.put(call.getArgument(0), call.getArgument(1)); return editor; });
-        Site site = mock(Site.class), other = mock(Site.class);
-        when(site.getKey()).thenReturn("tested");
-        when(other.getKey()).thenReturn("other");
-        try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class); MockedStatic<ResUtil> resources = mockStatic(ResUtil.class)) {
-            preferences.when(Prefers::getPrefers).thenReturn(prefs);
-            resources.when(() -> ResUtil.getString(R.string.source_probe_unsupported)).thenReturn("不支持检测");
-            resources.when(() -> ResUtil.getString(R.string.source_probe_failed)).thenReturn("检测失败");
-            resources.when(() -> ResUtil.getString(R.string.source_probe_reason_response)).thenReturn("响应无效");
-            // 根据点播配置定位检测记录。
-            String key = SourceProbeStore.key(site);
-            // 保存单个来源或线路的检测结果。
-            SourceProbeStore.save(key, 80, SourceProbeStore.AVAILABLE, "");
-            // 读取检测分数，未检测返回负数。
-            assertEquals(80, SourceProbeStore.score(key));
-            // 读取检测状态。
-            assertEquals(SourceProbeStore.AVAILABLE, SourceProbeStore.status(key));
-            // 记录搜索或播放样本并限制历史权重。
-            SourceRating.record(site, false, true);
-            // 读取来源的本机评分，未评分返回负数。
-            assertEquals(77, SourceRating.score(site));
-            clearInvocations(site);
-            // 在来源名称后显示本机样本评分。
-            assertTrue(SourceRating.label(site).endsWith(" [77]"));
-            verify(site, times(1)).getHeader();
-            // 按评分降序排列并保留同分来源原顺序。
-            assertEquals(List.of(site, other), SourceRating.order(List.of(other, site)));
-            // 防止同一来源重复安排检测。
-            assertTrue(SourceProbeStore.enqueue(key));
-            // 查询来源是否等待或正在检测。
-            assertTrue(SourceProbeStore.pending(key));
-            // 读取来源的本机评分，未评分返回负数。
-            assertEquals(-1, SourceRating.score(site));
-            // 清除来源的检测中标记。
-            SourceProbeStore.complete(key);
-            // 读取来源的本机评分，未评分返回负数。
-            assertEquals(77, SourceRating.score(site));
-            // 根据播放地址定位线路检测记录。
-            String line = SourceProbeStore.lineKey("https://example.org/live$old");
-            // 保存单个来源或线路的检测结果。
-            SourceProbeStore.save(line, 0, SourceProbeStore.FAILED, "Timeout");
-            // 读取检测状态。
-            assertEquals(SourceProbeStore.FAILED, SourceProbeStore.status(SourceProbeStore.lineKey("https://example.org/live$new")));
-            // 读取脱敏后的失败原因。
-            assertEquals("Timeout", SourceProbeStore.reason(line));
-            Live live = mock(Live.class);
-            when(live.getName()).thenReturn("直播");
-            // 根据直播配置定位检测记录。
-            String liveKey = SourceProbeStore.key(live);
-            // 保存单个来源或线路的检测结果。
-            SourceProbeStore.save(liveKey, -1, SourceProbeStore.UNSUPPORTED, "UnsupportedSource");
-            // 读取检测状态。
-            assertEquals(SourceProbeStore.UNSUPPORTED, SourceProbeStore.status(liveKey));
-            // 读取直播订阅评分，未评分返回负数。
-            assertEquals(-1, SourceRating.score(live));
-            // 为直播名称追加本机评分。
-            assertEquals("直播 [不支持检测]", SourceRating.label(live));
-            when(site.getName()).thenReturn("点播");
-            // 保存单个来源或线路的检测结果。
-            SourceProbeStore.save(key, 0, SourceProbeStore.FAILED, "IllegalArgumentException");
-            // 在来源名称后显示本机样本评分。
-            assertEquals("点播 [17 检测失败: 响应无效]", SourceRating.label(site));
-        }
-    }
-    // 反查直播评分并验证高分与屏蔽线路的选择。
-    @Test public void liveScoresArePersistedAndPreferred() {
-        Map<String, Integer> saved = new HashMap<>();
-        SharedPreferences prefs = mock(SharedPreferences.class);
-        SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
-        when(prefs.getInt(anyString(), anyInt())).thenAnswer(call -> saved.getOrDefault(call.getArgument(0), call.getArgument(1)));
-        when(prefs.edit()).thenReturn(editor);
-        when(editor.putInt(anyString(), anyInt())).thenAnswer(call -> {
-            saved.put(call.getArgument(0), call.getArgument(1));
-            return editor;
-        });
-        Live live = mock(Live.class);
-        when(live.getName()).thenReturn("Live");
-        when(live.getUrl()).thenReturn("https://example.org/list");
-        when(live.getApi()).thenReturn("");
-        try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class)) {
-            preferences.when(Prefers::getPrefers).thenReturn(prefs);
-            // 记录直播订阅加载结果。
-            SourceRating.record(live, true);
-            // 为直播名称追加本机评分。
-            assertEquals("Live [67]", SourceRating.label(live));
-            // 记录直播线路播放结果。
-            SourceRating.recordLine("https://example.org/low$old", false);
-            // 记录直播线路播放结果。
-            SourceRating.recordLine("https://example.org/high$old", true);
-            // 为线路名称追加本机评分。
-            assertEquals("High [67]", SourceRating.lineLabel("High", "https://example.org/high$new"));
-            List<String> routes = List.of("https://example.org/unknown", "https://example.org/low", "https://example.org/high");
-            LiveLineStore store = new LiveLineStore("", value -> {});
-            // 选择可用的最高评分线路并保持同分顺序。
-            assertEquals(2, store.best(routes, -1, url -> true));
-            // 保存或解除内容不符标记并立即持久化。
-            store.setBlocked(routes.get(2), true);
-            // 选择可用的最高评分线路并保持同分顺序。
-            assertEquals(1, store.best(routes, -1, url -> true));
-            // 读取直播线路评分，忽略展示名称。
-            assertEquals(-1, SourceRating.lineScore(routes.get(0)));
-        }
-    }
-    // 验证评分权重和平滑不会把无样本当作满分。
-    @Test public void scoreUsesOnlyObservedSearchAndPlayback() {
-        // 按搜索和播放样本计算平滑后的可信度。
-        assertEquals(-1, SourceRating.estimate(0, 0, 0, 0));
-        // 按搜索和播放样本计算平滑后的可信度。
-        assertEquals(67, SourceRating.estimate(1, 0, 0, 0));
-        // 按搜索和播放样本计算平滑后的可信度。
-        assertEquals(83, SourceRating.estimate(1, 0, 1, 0));
-        // 按搜索和播放样本计算平滑后的可信度。
-        assertEquals(56, SourceRating.estimate(1, 0, 1, 1));
-    }
-
-    // 写入后反查评分并验证不同来源配置相互隔离。
-    @Test public void recordsAndReadsBackBySourceIdentity() {
-        Map<String, Integer> saved = new HashMap<>();
-        SharedPreferences prefs = mock(SharedPreferences.class);
-        SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
-        when(prefs.getInt(anyString(), anyInt())).thenAnswer(call -> saved.getOrDefault(call.getArgument(0), call.getArgument(1)));
-        when(prefs.edit()).thenReturn(editor);
-        when(editor.putInt(anyString(), anyInt())).thenAnswer(call -> {
-            saved.put(call.getArgument(0), call.getArgument(1));
-            return editor;
-        });
-        Site site = mock(Site.class);
-        when(site.getKey()).thenReturn("source");
-        when(site.getName()).thenReturn("Example");
-        when(site.getApi()).thenReturn("https://example.org/api");
-        when(site.getJar()).thenReturn("");
-        try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class)) {
-            preferences.when(Prefers::getPrefers).thenReturn(prefs);
-            // 在来源名称后显示本机样本评分。
-            assertEquals("Example [--]", SourceRating.label(site));
-            // 记录搜索或播放样本并限制历史权重。
-            SourceRating.record(site, false, true);
-            // 在来源名称后显示本机样本评分。
-            assertEquals("Example [67]", SourceRating.label(site));
-            // 记录搜索或播放样本并限制历史权重。
-            SourceRating.record(site, true, true);
-            // 在来源名称后显示本机样本评分。
-            assertEquals("Example [83]", SourceRating.label(site));
-            // 记录搜索或播放样本并限制历史权重。
-            SourceRating.record(site, true, false);
-            // 在来源名称后显示本机样本评分。
-            assertEquals("Example [56]", SourceRating.label(site));
-            when(site.getApi()).thenReturn("https://other.example/api");
-            // 在来源名称后显示本机样本评分。
-            assertEquals("Example [--]", SourceRating.label(site));
-            when(site.getApi()).thenReturn("https://example.org/api");
-            // 在来源名称后显示本机样本评分。
-            assertEquals("Example [56]", SourceRating.label(site));
-        }
-    }
-
-    // 高分优先且未评分排最后，同分维持输入顺序。
-    @Test public void orderPlacesUnknownAfterScoredAndKeepsTiesStable() {
-        Map<String, Integer> saved = new HashMap<>();
-        SharedPreferences prefs = mock(SharedPreferences.class);
-        SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
-        when(prefs.getInt(anyString(), anyInt())).thenAnswer(call -> saved.getOrDefault(call.getArgument(0), call.getArgument(1)));
-        when(prefs.edit()).thenReturn(editor);
-        when(editor.putInt(anyString(), anyInt())).thenAnswer(call -> {
-            saved.put(call.getArgument(0), call.getArgument(1));
-            return editor;
-        });
+    // 静态评分与设备历史隔离并保持排序稳定。
+    @Test public void baselineScoresStayFixedAndSortUnknownLast() {
         Site high = mock(Site.class), tie = mock(Site.class), low = mock(Site.class), unknown = mock(Site.class);
         when(high.getKey()).thenReturn("high");
         when(tie.getKey()).thenReturn("tie");
         when(low.getKey()).thenReturn("low");
         when(unknown.getKey()).thenReturn("unknown");
-        try (MockedStatic<Prefers> preferences = mockStatic(Prefers.class)) {
-            preferences.when(Prefers::getPrefers).thenReturn(prefs);
-            // 记录搜索或播放样本并限制历史权重。
-            SourceRating.record(high, true, true);
-            // 记录搜索或播放样本并限制历史权重。
-            SourceRating.record(tie, true, true);
-            // 记录搜索或播放样本并限制历史权重。
-            SourceRating.record(low, false, false);
-            List<Site> input = List.of(unknown, tie, low, high);
+        when(high.getName()).thenReturn("High");
+        String highKey = SourceProbeStore.key(high), tieKey = SourceProbeStore.key(tie), lowKey = SourceProbeStore.key(low);
+        String json = "{\"entries\":{\"" + highKey + "\":{\"score\":80,\"status\":1},\"" + tieKey
+                + "\":{\"score\":80,\"status\":1},\"" + lowKey + "\":{\"score\":20,\"status\":1}}}";
+        SourceBaseline baseline = new Gson().fromJson(json, SourceBaseline.class);
+        try (MockedStatic<SourceBaseline> data = mockStatic(SourceBaseline.class); MockedStatic<Prefers> prefs = mockStatic(Prefers.class)) {
+            data.when(SourceBaseline::get).thenReturn(baseline);
             // 按评分降序排列并保留同分来源原顺序。
-            assertEquals(List.of(tie, high, low, unknown), SourceRating.order(input));
-            assertEquals(List.of(unknown, tie, low, high), input);
+            assertEquals(List.of(tie, high, low, unknown), SourceRating.order(List.of(unknown, tie, low, high)));
+            // 为点播名称追加随包评分。
+            assertEquals("High [80]", SourceRating.label(high));
+            // 读取随包点播评分，未评分返回负数。
+            assertEquals(-1, SourceRating.score(unknown));
+            when(high.getApi()).thenReturn("https://different.example");
+            // 读取随包点播评分，未评分返回负数。
+            assertEquals(-1, SourceRating.score(high));
+            prefs.verifyNoInteractions();
         }
+    }
+
+    // 实测归档按完整标识区分停用和未评分来源。
+    @Test public void baselineKeepsDisabledAndUnknownDistinct() {
+        SourceBaseline baseline = new Gson().fromJson("{\"disabledVod\":[\"old\"],\"entries\":{\"old\":{\"score\":0,\"status\":4},\"live\":{\"score\":60,\"status\":2}}}", SourceBaseline.class);
+        // 阻止停用的内置点播源经订阅更新恢复。
+        assertTrue(baseline.disabledVod("old"));
+        // 阻止停用的内置点播源经订阅更新恢复。
+        assertFalse(baseline.disabledVod("new"));
+        // 查询实测评分，未知配置返回负数。
+        assertEquals(-1, baseline.score("new"));
+        // 查询实测评分，未知配置返回负数。
+        assertEquals(60, baseline.score("live"));
+    }
+    // 订阅更新后同一停用源仍被过滤，新源保留。
+    @Test public void builtinFilterKeepsDisabledSourcesOutAfterUpdate() {
+        SourceBaseline baseline = new Gson().fromJson("{\"disabledVod\":[\"old\"],\"disabledLive\":[\"Old live\"]}", SourceBaseline.class);
+        com.google.gson.JsonElement old = com.google.gson.JsonParser.parseString("{\"key\":\"old\",\"api\":\"https://updated.example\"}");
+        com.google.gson.JsonElement fresh = com.google.gson.JsonParser.parseString("{\"key\":\"fresh\"}");
+        com.google.gson.JsonElement oldLive = com.google.gson.JsonParser.parseString("{\"name\":\"Old live\"}");
+        com.google.gson.JsonElement freshLive = com.google.gson.JsonParser.parseString("{\"name\":\"New live\"}");
+        try (MockedStatic<SourceBaseline> data = mockStatic(SourceBaseline.class)) {
+            data.when(SourceBaseline::get).thenReturn(baseline);
+            // 过滤重复实测失败的内置点播源。
+            assertFalse(SourceCatalog.enabledSite(old));
+            // 过滤重复实测失败的内置点播源。
+            assertTrue(SourceCatalog.enabledSite(fresh));
+            // 过滤重复实测失败的内置直播源。
+            assertFalse(SourceCatalog.enabledLive(oldLive));
+            // 过滤重复实测失败的内置直播源。
+            assertTrue(SourceCatalog.enabledLive(freshLive));
+        }
+    }
+
+    // 直播聚合也跳过停用的内置订阅。
+    @Test public void aggregateSkipsDisabledBuiltinSubscription() {
+        SourceBaseline baseline = new Gson().fromJson("{\"disabledLive\":[\"Old live\"]}", SourceBaseline.class);
+        SourceManifest.Entry entry = new SourceManifest.Entry();
+        entry.id = "old";
+        entry.name = "Old live";
+        try (MockedStatic<SourceBaseline> data = mockStatic(SourceBaseline.class); MockedStatic<TextUtils> text = mockStatic(TextUtils.class)) {
+            data.when(SourceBaseline::get).thenReturn(baseline);
+            text.when(() -> TextUtils.isEmpty(any())).thenAnswer(call -> {
+                CharSequence value = call.getArgument(0);
+                return value == null || value.length() == 0;
+            });
+            // 查询内置订阅是否通过重复实测。
+            assertFalse(LiveCatalog.enabled(entry));
+            entry.name = "New live";
+            // 查询内置订阅是否通过重复实测。
+            assertTrue(LiveCatalog.enabled(entry));
+        }
+    }
+    // 繁体展示名称仍能匹配实测评分和停用规则。
+    @Test public void traditionalLiveNamesUseTheSameBaseline() {
+        Live live = mock(Live.class);
+        when(live.getName()).thenReturn("國內頻道");
+        when(live.getUrl()).thenReturn("builtin://source/cn");
+        // 根据指定名称和直播配置定位检测记录。
+        String key = SourceProbeStore.key(live, "国内频道");
+        SourceBaseline baseline = new Gson().fromJson("{\"disabledLive\":[\"国内频道\"],\"entries\":{\"" + key + "\":{\"score\":80}}}", SourceBaseline.class);
+        // 阻止停用的内置直播源经订阅更新恢复。
+        assertTrue(baseline.disabledLive("國內頻道"));
+        // 兼容繁简转换后的直播评分标识。
+        assertEquals(key, baseline.liveKey(live));
     }
 }

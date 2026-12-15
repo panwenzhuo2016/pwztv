@@ -4,7 +4,6 @@ import android.util.AtomicFile;
 
 import com.fongmi.android.tv.App;
 import com.fongmi.android.tv.api.Decoder;
-import com.fongmi.android.tv.bean.Live;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.net.OkHttp;
 import com.github.catvod.utils.Asset;
@@ -135,8 +134,6 @@ public final class SourceSubscriptions {
                     // 获取设备内共享的来源状态表。
                     // 成功播放后清除对应失败记录。
                     SourceHealth.get().success("subscription:" + entry.url);
-                    // 记录直播订阅加载结果。
-                    if (kind == SourceValidator.Kind.LIVE) SourceRating.record(new Live(entry.name, entry.url), true);
                     SpiderDebug.log("sources", "source=%s refreshed bytes=%d", entry.id, text.length());
                     return text;
                 }
@@ -147,8 +144,6 @@ public final class SourceSubscriptions {
         // 获取设备内共享的来源状态表。
         // 记录失败并淘汰最早的状态。
         SourceHealth.get().fail("subscription:" + entry.url);
-        // 记录直播订阅加载结果。
-        if (kind == SourceValidator.Kind.LIVE && !Thread.currentThread().isInterrupted()) SourceRating.record(new Live(entry.name, entry.url), false);
         return "";
     }
 

@@ -10,6 +10,8 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.RequestManager;
 import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.signature.ObjectKey;
 import com.bumptech.glide.request.RequestListener;
 import com.github.catvod.crawler.SpiderDebug;
 
@@ -111,6 +113,8 @@ public class ImgUtilTest {
     @Test public void retriesOnceWithoutRecursiveRequests() {
         // 加载封面并允许失败后重新请求。
         ImgUtil.load("封面", url, view);
+        verify(primary).signature(new ObjectKey(url));
+        verify(primary).diskCacheStrategy(DiskCacheStrategy.DATA);
         verify(primary).error(retry);
         verify(retry, never()).error(any(RequestBuilder.class));
         ArgumentCaptor<RequestListener> listener = ArgumentCaptor.forClass(RequestListener.class);

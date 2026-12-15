@@ -21,6 +21,7 @@ import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.exception.ExtractException;
 import com.fongmi.android.tv.player.Source;
 import com.fongmi.android.tv.utils.Notify;
+import com.fongmi.android.tv.utils.ImgUtil;
 import com.fongmi.android.tv.utils.DiagnosticLog;
 import com.fongmi.android.tv.utils.ResUtil;
 import com.fongmi.android.tv.utils.Sniffer;
@@ -36,6 +37,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.function.IntFunction;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
@@ -105,7 +107,16 @@ public class SiteViewModel extends ViewModel {
                 value -> value.getList().stream().anyMatch(item -> !item.getId().isEmpty() && !item.getName().isEmpty()));
         FutureTask<Result> task = new FutureTask<>(() -> {
             HomeDiagnostics diagnostics = new HomeDiagnostics();
+            boolean cached = false;
             try {
+                // 按来源和分类参数生成独立的缓存键。
+                String cacheKey = HomeCache.key(initial, "home", "", Map.of());
+                // 获取设备上的首页缓存。
+                // 读取已缓存的首页或分类内容。
+                Result snapshot = HomeCache.get().read(cacheKey);
+                cached = snapshot != null && !snapshot.getList().isEmpty();
+                // 先显示当前来源的缓存内容。
+                if (cached) postCachedHome(id, config, initial, snapshot);
                 // 超时或空内容即换源并取消上一来源请求。
                 HomeLoader.Outcome<Site, Result> loaded = loader.load(sites, site -> {
                     // 绑定单个首页来源的内容加载任务。
@@ -127,8 +138,20 @@ public class SiteViewModel extends ViewModel {
                 // 每轮只导出一次结果汇总及代表异常。
                 // 按异常标记写入脱敏诊断缓冲。
                 DiagnosticLog.record("home", diagnostics.report(loaded == null ? null : loaded.source().getKey()), true);
+                if (loaded != null && taskId.get() == id && !Thread.currentThread().isInterrupted()) {
+                    loaded.value().setKey(loaded.source().getKey());
+                    // 过滤分类及影片并保留原分页信息。
+                    ContentFilter.apply(loaded.value());
+                    // 按来源和分类参数生成独立的缓存键。
+                    String freshKey = HomeCache.key(loaded.source(), "home", "", Map.of());
+                    // 获取设备上的首页缓存。
+                    // 原子保存有效内容并限制磁盘占用。
+                    HomeCache.get().write(freshKey, loaded.value());
+                    // 预存已加载首页影片的原始封面。
+                    ImgUtil.prefetch(loaded.value().getList());
+                }
                 // 在主线程确认首页轮次并同步来源和内容。
-                postHome(id, config, initial, loaded);
+                postHome(id, config, initial, loaded, cached);
                 return loaded == null ? Result.empty() : loaded.value();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
@@ -144,7 +167,7 @@ public class SiteViewModel extends ViewModel {
                 // 按异常标记写入脱敏诊断缓冲。
                 DiagnosticLog.record("home", diagnostics.report(null), true);
                 // 在主线程确认首页轮次并同步来源和内容。
-                postHome(id, config, initial, null);
+                postHome(id, config, initial, null, cached);
             }
             return Result.empty();
         });
@@ -152,13 +175,23 @@ public class SiteViewModel extends ViewModel {
         executor.execute(task);
     }
 
+    // 先显示当前来源的缓存内容。
+    private void postCachedHome(int id, Config config, Site initial, Result snapshot) {
+        App.post(() -> {
+            VodConfig vod = VodConfig.get();
+            if (taskId.get() != id || vod.getConfig() != config || !initial.equals(vod.getHome())) return;
+            snapshot.setKey(initial.getKey());
+            result.setValue(snapshot);
+        });
+    }
+
     // 在主线程确认首页轮次并同步来源和内容。
-    private void postHome(int id, Config config, Site initial, HomeLoader.Outcome<Site, Result> loaded) {
+    private void postHome(int id, Config config, Site initial, HomeLoader.Outcome<Site, Result> loaded, boolean cached) {
         App.post(() -> {
             VodConfig vod = VodConfig.get();
             if (taskId.get() != id || vod.getConfig() != config || !initial.equals(vod.getHome())) return;
             if (loaded == null) {
-                result.setValue(Result.error(ResUtil.getString(R.string.error_home_unavailable)));
+                if (!cached) result.setValue(Result.error(ResUtil.getString(R.string.error_home_unavailable)));
                 return;
             }
             SourceHealth.get().success("home:" + loaded.source().getKey());
@@ -195,6 +228,7 @@ public class SiteViewModel extends ViewModel {
                 // 登记连接使超时和换源能立即取消网络请求。
                 try (Response response = connection.execute(OkHttp.newCall(site.getExt()))) {
                     String extend = response.body().string();
+                    // 保留配置原值并允许加载后更新扩展内容。
                     if (!extend.isEmpty()) site.setExt(extend);
                 }
             }
@@ -355,23 +389,17 @@ public class SiteViewModel extends ViewModel {
     }
 
     // 仅在当前搜索轮次发布异步返回结果。
-    public void publishSearch(int generation, Result result, Site site, Boolean matched) {
+    public void publishSearch(int generation, Result result) {
         App.post(() -> {
             if (generation != searchGeneration.get()) return;
-            if (matched != null) {
-                // 记录搜索或播放样本并限制历史权重。
-                SourceRating.record(site, false, matched);
-            }
             search.setValue(result);
         });
     }
 
     // 结束当前来源并更新本轮搜索进度。
-    public void finishSearch(int generation, Site site, boolean failed) {
+    public void finishSearch(int generation, Site site) {
         App.post(() -> {
             if (generation != searchGeneration.get()) return;
-            // 记录搜索或播放样本并限制历史权重。
-            if (failed) SourceRating.record(site, false, false);
             searchPending.remove(site);
             Integer remaining = searchRemaining.getValue();
             if (remaining != null && remaining > 0) searchRemaining.setValue(remaining - 1);

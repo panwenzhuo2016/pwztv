@@ -18,16 +18,25 @@ public final class LiveCatalog {
         return live.getUrl().startsWith("builtin://") || !live.getSources().isEmpty();
     }
 
+    // 查询内置订阅是否通过重复实测。
+    static boolean enabled(SourceManifest.Entry entry) {
+        // 读取随包实测结果。
+        // 阻止停用的内置直播源经订阅更新恢复。
+        return !SourceBaseline.get().disabledLive(entry.name);
+    }
+
     // 并行更新清单并用有效快照聚合频道。
     public static void load(Live target) {
         // 获取内置订阅与失败切换策略。
         SourceManifest policy = SourceManifest.get();
         List<SourceManifest.Entry> entries = new ArrayList<>();
+        Map<SourceManifest.Entry, Integer> scores = new IdentityHashMap<>();
         // 获取用户配置的直播聚合订阅。
         List<Live> custom = target.getSources();
         if (custom.isEmpty()) {
             for (SourceManifest.Entry entry : policy.live) {
-                if (!target.getUrl().startsWith("builtin://source/") || target.getUrl().equals("builtin://source/" + entry.id)) entries.add(entry);
+                // 查询内置订阅是否通过重复实测。
+                if (enabled(entry) && (!target.getUrl().startsWith("builtin://source/") || target.getUrl().equals("builtin://source/" + entry.id))) entries.add(entry);
             }
         } else {
             // 按评分降序排列直播订阅且保留同分顺序。
@@ -38,11 +47,16 @@ public final class LiveCatalog {
                 entry.url = source.getUrl();
                 entry.headers = source.getHeaders();
                 entries.add(entry);
+                // 读取随包直播订阅评分，未评分返回负数。
+                scores.put(entry, SourceRating.score(source));
             }
         }
-        Map<SourceManifest.Entry, Integer> scores = new IdentityHashMap<>();
-        // 读取直播订阅评分，未评分返回负数。
-        for (SourceManifest.Entry entry : entries) scores.put(entry, SourceRating.score(new Live(entry.name, entry.url)));
+        if (custom.isEmpty()) for (SourceManifest.Entry entry : entries) {
+            Live source = new Live(entry.name, "builtin://source/" + entry.id);
+            source.setJar(target.getJar());
+            // 读取随包直播订阅评分，未评分返回负数。
+            scores.put(entry, SourceRating.score(source));
+        }
         // 先聚合高评分订阅，保证线路数量限制优先保留高分源。
         entries.sort((left, right) -> Integer.compare(scores.get(right), scores.get(left)));
         List<Future<String>> updates = new ArrayList<>();

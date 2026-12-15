@@ -9,11 +9,7 @@ import com.fongmi.android.tv.utils.FailureGuard;
 import com.github.catvod.crawler.SpiderDebug;
 import com.github.catvod.utils.Trans;
 
-import java.io.InterruptedIOException;
-import java.net.SocketTimeoutException;
-import java.util.Locale;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CancellationException;
 
 public class SearchTask implements Callable<Result> {
 
@@ -42,37 +38,21 @@ public class SearchTask implements Callable<Result> {
     // 后台搜索并仅发布本轮有效结果。
     public Runnable run(int generation) {
         return () -> {
-            boolean failed = false;
             try {
                 Result result = call();
                 if (Thread.currentThread().isInterrupted()) return;
-                // 判断返回内容是否匹配当前搜索词。
-                Boolean matched = result.getList().isEmpty() ? null : matchesKeyword(keyword, result);
                 // 仅在当前搜索轮次发布异步返回结果。
                 // 过滤分类及影片并保留原分页信息。
-                model.publishSearch(generation, ContentFilter.apply(result), site, matched);
+                model.publishSearch(generation, ContentFilter.apply(result));
             } catch (Exception | LinkageError error) {
-                failed = !(error instanceof InterruptedException || error instanceof CancellationException
-                        || error instanceof InterruptedIOException && !(error instanceof SocketTimeoutException))
-                        && !Thread.currentThread().isInterrupted();
                 if (error instanceof InterruptedException) Thread.currentThread().interrupt();
                 // 使用系统日志避免再次进入诊断适配器。
                 FailureGuard.report("search:" + site.getKey(), error);
             } finally {
                 // 结束当前来源并更新本轮搜索进度。
-                model.finishSearch(generation, site, failed);
+                model.finishSearch(generation, site);
             }
         };
-    }
-
-    // 判断返回内容是否匹配当前搜索词。
-    static boolean matchesKeyword(String keyword, Result result) {
-        String query = Trans.t2s(keyword).trim().toLowerCase(Locale.ROOT);
-        if (query.isEmpty()) return false;
-        for (Vod vod : result.getList()) {
-            if (Trans.t2s(vod.getName()).toLowerCase(Locale.ROOT).contains(query)) return true;
-        }
-        return false;
     }
 
     @Override

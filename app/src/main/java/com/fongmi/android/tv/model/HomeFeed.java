@@ -8,6 +8,7 @@ import com.fongmi.android.tv.bean.Filter;
 import com.fongmi.android.tv.bean.Result;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Vod;
+import com.fongmi.android.tv.utils.ImgUtil;
 import com.github.catvod.crawler.SpiderDebug;
 
 import java.util.ArrayDeque;
@@ -84,26 +85,69 @@ public final class HomeFeed {
             try {
                 HashMap<String, String> params = new HashMap<>();
                 for (Filter filter : type.getFilters()) if (filter.getInit() != null) params.put(filter.getKey(), filter.getInit());
+                // 按来源和分类参数生成独立的缓存键。
+                String firstKey = HomeCache.key(site, type.getTypeId(), "1", params);
+                // 获取设备上的首页缓存。
+                // 读取已缓存的首页或分类内容。
+                Result cached = HomeCache.get().read(firstKey);
+                if (cached != null) {
+                    // 排除重复影片和不适合横滑的功能入口。
+                    row.addAll(unique(cached.getList(), existing));
+                    if (row.size() < MIN_ITEMS && cached.getPageCount() > 1) {
+                        // 按来源和分类参数生成独立的缓存键。
+                        String secondKey = HomeCache.key(site, type.getTypeId(), "2", params);
+                        // 获取设备上的首页缓存。
+                        // 读取已缓存的首页或分类内容。
+                        Result more = HomeCache.get().read(secondKey);
+                        // 排除重复影片和不适合横滑的功能入口。
+                        if (more != null) row.addAll(unique(more.getList(), existing));
+                    }
+                    if (!row.isEmpty()) {
+                        List<Vod> saved = new ArrayList<>(row.subList(0, Math.min(row.size(), MAX_ITEMS)));
+                        // 先显示仍属于当前来源的缓存片单。
+                        App.post(() -> showCached(token, type, saved));
+                    }
+                }
+                row.clear();
+                existing.clear();
                 // 读取指定来源的分类内容。
                 Result result = model.loadCategory(site, type.getTypeId(), "1", true, params);
                 if (result != null) {
+                    // 获取设备上的首页缓存。
+                    // 原子保存有效内容并限制磁盘占用。
+                    HomeCache.get().write(firstKey, result);
                     // 排除重复影片和不适合横滑的功能入口。
                     row.addAll(unique(result.getList(), existing));
                     if (row.size() < MIN_ITEMS && result.getPageCount() > 1 && !Thread.currentThread().isInterrupted()) {
                         // 读取指定来源的分类内容。
                         Result more = model.loadCategory(site, type.getTypeId(), "2", true, params);
-                        // 排除重复影片和不适合横滑的功能入口。
-                        if (more != null) row.addAll(unique(more.getList(), existing));
+                        if (more != null) {
+                            // 按来源和分类参数生成独立的缓存键。
+                            String secondKey = HomeCache.key(site, type.getTypeId(), "2", params);
+                            // 获取设备上的首页缓存。
+                            // 原子保存有效内容并限制磁盘占用。
+                            HomeCache.get().write(secondKey, more);
+                            // 排除重复影片和不适合横滑的功能入口。
+                            row.addAll(unique(more.getList(), existing));
+                        }
                     }
                 }
             } catch (Exception error) {
                 if (Thread.currentThread().isInterrupted()) return;
                 SpiderDebug.log("home", "site=%s,type=%s,error=%s", site.getKey(), type.getTypeId(), error.getClass().getSimpleName());
             }
+            // 预存已加载首页影片的原始封面。
+            if (!Thread.currentThread().isInterrupted()) ImgUtil.prefetch(row);
             // 只把当前轮次的非空片单送回首页。
             App.post(() -> deliver(token, type, row.subList(0, Math.min(row.size(), MAX_ITEMS))));
         });
         App.post(timeout, Constant.TIMEOUT_HOME);
+    }
+
+    // 先显示仍属于当前来源的缓存片单。
+    private void showCached(int token, Class type, List<Vod> row) {
+        if (token != generation || site != VodConfig.get().getHome()) return;
+        append.accept(type, row);
     }
 
     // 只把当前轮次的非空片单送回首页。
