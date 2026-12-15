@@ -60,6 +60,11 @@ public class ImgUtil {
         }
     }
 
+    // 使用应用上下文清理已回收图片请求。
+    public static void clear(ImageView view) {
+        Glide.with(view.getContext().getApplicationContext()).clear(view);
+    }
+
     // 加载封面并允许失败后重新请求。
     public static void load(String text, String url, ImageView view) {
         // 复用有限重试并清理旧图片请求。

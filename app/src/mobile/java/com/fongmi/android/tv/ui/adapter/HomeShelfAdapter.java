@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.R;
 import com.fongmi.android.tv.bean.Class;
 import com.fongmi.android.tv.bean.History;
@@ -167,7 +166,8 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
 
         // 回收离屏卡片的封面请求。
         @Override public void onViewRecycled(@NonNull Tile holder) {
-            Glide.with(holder.binding.image).clear(holder.binding.image);
+            // 使用应用上下文清理已回收图片请求。
+            ImgUtil.clear(holder.binding.image);
         }
     }
 

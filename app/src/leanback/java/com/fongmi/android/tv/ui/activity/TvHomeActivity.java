@@ -130,6 +130,7 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         setRecyclerView();
         // 同步自动换源后的标题并显示首页加载结果。
         setViewModel();
+        // 固定功能导航并初始化可滚动内容。
         setAdapter();
         initConfig();
         setTitle();
@@ -142,7 +143,6 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         mBinding.recycler.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(@NonNull RecyclerView parent, @Nullable RecyclerView.ViewHolder child, int position, int subposition) {
-                mBinding.toolbar.setVisibility(position == 0 ? View.VISIBLE : View.GONE);
                 if (mPresenter.isDelete()) setHistoryDelete(false);
                 // 接近末行时只请求下一个分类首页。
                 if (feed != null && position >= mAdapter.size() - 2) feed.next();
@@ -179,7 +179,6 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         selector.addPresenter(TvHeroPresenter.Feature.class, new TvHeroPresenter(this));
         selector.addPresenter(Vod.class, new VodPresenter(this, Style.list()));
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16), VodPresenter.class);
-        selector.addPresenter(ListRow.class, new CustomRowPresenter(16), FuncPresenter.class);
         selector.addPresenter(ListRow.class, new CustomRowPresenter(16, FocusHighlight.ZOOM_FACTOR_SMALL, HorizontalGridView.FOCUS_SCROLL_ALIGNED), HistoryPresenter.class);
         mBinding.recycler.setAdapter(new ItemBridgeAdapter(mAdapter = new ArrayObjectAdapter(selector)));
         mBinding.recycler.setVerticalSpacing(ResUtil.dp2px(16));
@@ -198,9 +197,12 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         });
     }
 
+    // 固定功能导航并初始化可滚动内容。
     private void setAdapter() {
         mHistoryAdapter = new ArrayObjectAdapter(mPresenter = new HistoryPresenter(this));
-        mAdapter.add(new ListRow(mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this))));
+        mFuncAdapter = new ArrayObjectAdapter(new FuncPresenter(this));
+        mBinding.functions.setAdapter(new ItemBridgeAdapter(mFuncAdapter));
+        mBinding.functions.setHorizontalSpacing(ResUtil.dp2px(16));
         mAdapter.add(R.string.home_recommend);
     }
 
@@ -244,6 +246,7 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         mBinding.progressLayout.showContent();
         // 处理电视启动动作。
         checkAction(getIntent());
+        // 默认聚焦固定功能栏并保留来源栏入口。
         setFocus();
         setFunc();
     }
@@ -259,10 +262,11 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
         });
     }
 
+    // 默认聚焦固定功能栏并保留来源栏入口。
     private void setFocus() {
         mBinding.title.setSelected(true);
         App.post(() -> mBinding.title.setFocusable(true), 500);
-        if (!mBinding.title.hasFocus()) mBinding.recycler.requestFocus();
+        if (!mBinding.title.hasFocus()) mBinding.functions.requestFocus();
     }
 
     private void getVideo() {
@@ -522,10 +526,11 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     }
 
     @Override
+    // 保留遥控器菜单及来源栏向下的焦点切换。
     public boolean dispatchKeyEvent(KeyEvent event) {
         // 显示电视页面弹窗。
         if (KeyUtil.isMenuKey(event)) showDialog();
-        if (KeyUtil.isActionDown(event) & KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.title) return mBinding.recycler.getChildAt(0).requestFocus();
+        if (KeyUtil.isActionDown(event) && KeyUtil.isDownKey(event) && getCurrentFocus() == mBinding.title) return mBinding.functions.requestFocus();
         return super.dispatchKeyEvent(event);
     }
 
@@ -542,12 +547,13 @@ public class TvHomeActivity extends BaseActivity implements CustomTitleView.List
     }
 
     @Override
+    // 返回时先恢复片单顶部，再沿用退出行为。
     protected void onBackInvoked() {
         if (mBinding.progressLayout.isProgress()) {
             showContent();
         } else if (mPresenter.isDelete()) {
             setHistoryDelete(false);
-        } else if (mBinding.recycler.getSelectedPosition() != 0) {
+        } else if (mBinding.recycler.getSelectedPosition() > 0) {
             mBinding.recycler.scrollToPosition(0);
         } else {
             if (PlaybackService.isRunning()) moveTaskToBack(true);

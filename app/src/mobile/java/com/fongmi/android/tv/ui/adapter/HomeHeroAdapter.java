@@ -7,7 +7,6 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.fongmi.android.tv.bean.Vod;
 import com.fongmi.android.tv.model.HomeFeed;
 import com.fongmi.android.tv.databinding.AdapterHomeHeroBinding;
@@ -63,7 +62,8 @@ public final class HomeHeroAdapter extends RecyclerView.Adapter<HomeHeroAdapter.
 
     // 回收推荐卡时停止封面加载。
     @Override public void onViewRecycled(@NonNull Holder holder) {
-        Glide.with(holder.binding.image).clear(holder.binding.image);
+        // 使用应用上下文清理已回收图片请求。
+        ImgUtil.clear(holder.binding.image);
         super.onViewRecycled(holder);
     }
 

@@ -1,6 +1,8 @@
 package com.fongmi.android.tv.utils;
 
 import android.text.TextUtils;
+import android.app.Activity;
+import android.app.Application;
 import android.graphics.drawable.Drawable;
 import android.widget.ImageView;
 
@@ -36,6 +38,20 @@ public class ImgUtilTest {
     private MockedConstruction<TextDrawable.Builder> drawables;
     private ImageView view;
     private RequestManager manager;
+
+    // 页面销毁后仍能用应用上下文清理图片。
+    @Test public void clearsImageWithoutUsingDestroyedActivity() {
+        Activity activity = mock(Activity.class);
+        Application application = mock(Application.class);
+        when(activity.isDestroyed()).thenReturn(true);
+        when(activity.getApplicationContext()).thenReturn(application);
+        when(view.getContext()).thenReturn(activity);
+        glide.when(() -> Glide.with(application)).thenReturn(manager);
+        // 使用应用上下文清理已回收图片请求。
+        ImgUtil.clear(view);
+        verify(manager).clear(view);
+        glide.verify(() -> Glide.with(view), never());
+    }
     private RequestBuilder<Drawable> primary;
     private RequestBuilder<Drawable> retry;
     private TextDrawable fallback;

@@ -33,6 +33,7 @@
             android:layout_weight="1"
             android:ellipsize="marquee"
             android:focusable="false"
+            android:nextFocusDown="@id/functions"
             android:singleLine="true"
             android:text="@string/app_name"
             android:textColor="@color/white"
@@ -48,10 +49,26 @@
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 
+    <androidx.leanback.widget.HorizontalGridView
+        android:id="@+id/functions"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingStart="24dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="12dp"
+        android:nextFocusUp="@id/title"
+        android:nextFocusDown="@id/recycler"
+        app:focusOutFront="true"
+        app:focusOutEnd="true" />
+
     <com.fongmi.android.tv.ui.custom.ProgressLayout
         android:id="@+id/progressLayout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.leanback.widget.VerticalGridView
             android:id="@+id/recycler"
@@ -63,6 +80,7 @@
             android:paddingTop="8dp"
             android:paddingEnd="24dp"
             android:paddingBottom="24dp"
+            android:nextFocusUp="@id/functions"
             app:focusOutEnd="true"
             app:focusOutFront="true" />
 
