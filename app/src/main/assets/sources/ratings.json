@@ -4,6 +4,8 @@
   "vodCount": 111,
   "liveCount": 26,
   "disabledVod": [
+    "Anime1",
+    "Ysj",
     "douban",
     "dytt",
     "feifan_alt",
@@ -16,7 +18,11 @@
     "subo",
     "uku_backup",
     "xinlang",
+    "xzso",
+    "夸搜",
+    "奥特",
     "暴風",
+    "米搜",
     "索尼"
   ],
   "disabledLive": [
