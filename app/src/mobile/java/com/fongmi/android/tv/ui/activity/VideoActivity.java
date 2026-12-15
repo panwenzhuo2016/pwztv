@@ -439,6 +439,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
 
     private void checkId() {
         if (getId().startsWith("push://")) getIntent().putExtra("key", "push_agent").putExtra("id", getId().substring(7));
+        // 展示空详情并提供手动选源。
         if (getId().isEmpty() || getId().startsWith("msearch:")) setEmpty(false);
         else getDetail();
     }
@@ -484,11 +485,13 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
             return;
         }
         mBinding.swipeLayout.setRefreshing(false);
+        // 展示空详情并提供手动选源。
         if (result.getList().isEmpty()) setEmpty(result.hasMsg());
         else setDetail(result.getVod());
         Notify.show(result.getMsg());
     }
 
+    // 展示空详情并提供手动选源。
     private void setEmpty(boolean finish) {
         if (isFromCollect() || finish) {
             finish();
@@ -497,8 +500,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         } else {
             mBinding.name.setText(getName());
             App.post(mR4, 10000);
-            // 有限换站且每轮只启动一次自动搜索。
-            checkSearch(false);
+            // 初始化搜索并固定本轮目标片名。
+            initSearch(getName(), false);
         }
     }
 
@@ -524,8 +527,8 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         if (isAutoMode() && !VideoRecovery.resume(mFallback, item, mHistory)) {
             // 使用站点与影片组合记录已试来源。
             mFallback.fail(getKey(), getId());
-            // 有限换站且每轮只启动一次自动搜索。
-            checkSearch(true);
+            // 失败时重试原源，手动操作才换源。
+            checkSearch(false);
             return;
         }
         checkFlag(item);
@@ -674,8 +677,12 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         }
     }
 
+    // 停止旧搜索并使用手动选择的来源。
     @Override
     public void onItemClick(Vod item) {
+        setInitAuto(false);
+        // 取消旧搜索并使其迟到结果失效。
+        mViewModel.stopSearch();
         setAutoMode(false);
         // 播放成功或主动选片后开始新的恢复轮次。
         mFallback.reset();
@@ -762,7 +769,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
     }
 
     private boolean onChange() {
-        // 有限换站且每轮只启动一次自动搜索。
+        // 失败时重试原源，手动操作才换源。
         checkSearch(true);
         return true;
     }
@@ -1438,7 +1445,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
             return;
         }
         if (!getSite().isChangeable()) {
-            // 有限换站且每轮只启动一次自动搜索。
+            // 失败时重试原源，手动操作才换源。
             checkSearch(false);
             return;
         }
@@ -1485,13 +1492,18 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
 
     private void checkFlag() {
         int position = isGone(mBinding.flag) ? -1 : mFlagAdapter.getPosition();
-        // 有限换站且每轮只启动一次自动搜索。
+        // 失败时重试原源，手动操作才换源。
         if (position == mFlagAdapter.getItemCount() - 1) checkSearch(false);
         else nextFlag(position);
     }
 
-    // 有限换站且每轮只启动一次自动搜索。
+    // 失败时重试原源，手动操作才换源。
     private void checkSearch(boolean force) {
+        if (!force) {
+            // 延迟重试当前目标并重新开始下一轮尝试。
+            scheduleRetry();
+            return;
+        }
         // 使用站点与影片组合记录已试来源。
         mFallback.fail(getKey(), getId());
         // 获取设备内共享的来源状态表。
@@ -1506,11 +1518,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
                 // 显示播放器异常并记录屏幕错误详情。
                 showError(getString(R.string.source_exhausted));
             }
-        } else if (isAutoMode() || force) nextSite();
-        else {
-            // 延迟重试当前目标并重新开始下一轮尝试。
-            scheduleRetry();
-        }
+        } else nextSite();
     }
 
     // 初始化搜索并固定本轮目标片名。
@@ -1546,6 +1554,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         // 高优先级来源完成后尝试自动选源。
         if (isInitAuto()) tryPreferredSite();
         if (items.isEmpty()) return;
+        if (!isInitAuto() && !mBinding.progressLayout.isContent()) mBinding.progressLayout.showContent();
         App.removeCallbacks(mR4);
     }
 

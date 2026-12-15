@@ -384,6 +384,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         mBinding.part.setAdapter(new ItemBridgeAdapter(mPartAdapter = new ArrayObjectAdapter(mPartPresenter = new PartPresenter(item -> initSearch(item, false)))));
         mBinding.quick.setHorizontalSpacing(ResUtil.dp2px(8));
         mBinding.quick.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
+        // 停止旧搜索并使用手动选择的来源。
         mBinding.quick.setAdapter(new ItemBridgeAdapter(mQuickAdapter = new ArrayObjectAdapter(new QuickPresenter(this::setSearch))));
         mBinding.control.parse.setHorizontalSpacing(ResUtil.dp2px(8));
         mBinding.control.parse.setRowHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -431,6 +432,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
 
     private void checkId() {
         if (getId().startsWith("push://")) getIntent().putExtra("key", "push_agent").putExtra("id", getId().substring(7));
+        // 展示空详情并提供手动选源。
         if (getId().isEmpty() || getId().startsWith("msearch:")) setEmpty(false);
         else getDetail();
     }
@@ -473,11 +475,13 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
             scheduleRetry();
             return;
         }
+        // 展示空详情并提供手动选源。
         if (result.getList().isEmpty()) setEmpty(result.hasMsg());
         else setDetail(result.getVod());
         Notify.show(result.getMsg());
     }
 
+    // 展示空详情并提供手动选源。
     private void setEmpty(boolean finish) {
         if (isFromCollect() || finish) {
             finish();
@@ -486,8 +490,8 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         } else {
             mBinding.name.setText(getName());
             App.post(mR4, 10000);
-            // 有限换站且每轮只启动一次自动搜索。
-            checkSearch(false);
+            // 初始化搜索并固定本轮目标片名。
+            initSearch(getName(), false);
         }
     }
 
@@ -511,8 +515,8 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         if (isAutoMode() && !VideoRecovery.resume(mFallback, item, mHistory)) {
             // 使用站点与影片组合记录已试来源。
             mFallback.fail(getKey(), getId());
-            // 有限换站且每轮只启动一次自动搜索。
-            checkSearch(true);
+            // 失败时重试原源，手动操作才换源。
+            checkSearch(false);
             return;
         }
         checkFlag(item);
@@ -800,7 +804,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
     }
 
     private void onChange() {
-        // 有限换站且每轮只启动一次自动搜索。
+        // 失败时重试原源，手动操作才换源。
         checkSearch(true);
     }
 
@@ -1323,7 +1327,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
             return;
         }
         if (!getSite().isChangeable()) {
-            // 有限换站且每轮只启动一次自动搜索。
+            // 失败时重试原源，手动操作才换源。
             checkSearch(false);
             return;
         }
@@ -1375,13 +1379,18 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
 
     private void checkFlag() {
         int position = isGone(mBinding.flag) ? -1 : getFlagPosition();
-        // 有限换站且每轮只启动一次自动搜索。
+        // 失败时重试原源，手动操作才换源。
         if (position == mFlagAdapter.size() - 1) checkSearch(false);
         else nextFlag(position);
     }
 
-    // 有限换站且每轮只启动一次自动搜索。
+    // 失败时重试原源，手动操作才换源。
     private void checkSearch(boolean force) {
+        if (!force) {
+            // 延迟重试当前目标并重新开始下一轮尝试。
+            scheduleRetry();
+            return;
+        }
         // 使用站点与影片组合记录已试来源。
         mFallback.fail(getKey(), getId());
         // 获取设备内共享的来源状态表。
@@ -1396,11 +1405,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
                 // 显示播放器异常并记录屏幕错误详情。
                 showError(getString(R.string.source_exhausted));
             }
-        } else if (isAutoMode() || force) nextSite();
-        else {
-            // 延迟重试当前目标并重新开始下一轮尝试。
-            scheduleRetry();
-        }
+        } else nextSite();
     }
 
     // 初始化搜索并固定本轮目标片名。
@@ -1437,10 +1442,15 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         // 高优先级来源完成后尝试自动选源。
         if (isInitAuto()) tryPreferredSite();
         if (items.isEmpty()) return;
+        if (!isInitAuto() && !mBinding.progressLayout.isContent()) mBinding.progressLayout.showContent();
         App.removeCallbacks(mR4);
     }
 
+    // 停止旧搜索并使用手动选择的来源。
     private void setSearch(Vod item) {
+        setInitAuto(false);
+        // 取消旧搜索并使其迟到结果失效。
+        mViewModel.stopSearch();
         setAutoMode(false);
         // 播放成功或主动选片后开始新的恢复轮次。
         mFallback.reset();
