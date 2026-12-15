@@ -14,6 +14,7 @@ public final class SourceBaseline {
     @SerializedName("entries")
     private Map<String, Entry> entries = Collections.emptyMap();
     @SerializedName("disabledVod") private Set<String> disabledVod = Collections.emptySet();
+    @SerializedName("hiddenVod") private Set<String> hiddenVod = Collections.emptySet();
     @SerializedName("disabledLive") private Set<String> disabledLive = Collections.emptySet();
 
     private static final class Holder {
@@ -42,6 +43,9 @@ public final class SourceBaseline {
 
     // 阻止停用的内置点播源经订阅更新恢复。
     public boolean disabledVod(String key) { return disabledVod != null && disabledVod.contains(key); }
+
+    // 保留功能所需的内置隐藏来源。
+    public boolean hiddenVod(String key) { return hiddenVod != null && hiddenVod.contains(key); }
 
     // 阻止停用的内置直播源经订阅更新恢复。
     public boolean disabledLive(String name) {

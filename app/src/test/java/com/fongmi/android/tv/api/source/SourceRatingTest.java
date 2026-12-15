@@ -122,6 +122,35 @@ public class SourceRatingTest {
         }
     }
 
+    // 隐藏推送入口并保留实际来源配置。
+    @Test public void builtinCatalogKeepsHiddenPushUsableAcrossUpdates() {
+        SourceBaseline baseline = new Gson().fromJson("{\"hiddenVod\":[\"push_agent\",\"helper\"],\"disabledVod\":[\"blocked\"]}", SourceBaseline.class);
+        SourceManifest manifest = new SourceManifest();
+        manifest.vod = new SourceManifest.Entry();
+        String direct = "[{\"key\":\"push_agent\",\"api\":\"csp_PushGuard\",\"ext\":\"keep\"},{\"key\":\"normal\"}]";
+        String subscription = "{\"sites\":[{\"key\":\"push_agent\",\"api\":\"duplicate\"},{\"key\":\"helper\",\"api\":\"helper_api\"},{\"key\":\"blocked\"}]}";
+        try (MockedStatic<SourceBaseline> baselineMock = mockStatic(SourceBaseline.class);
+             MockedStatic<SourceManifest> manifestMock = mockStatic(SourceManifest.class);
+             MockedStatic<SourceSubscriptions> subscriptions = mockStatic(SourceSubscriptions.class);
+             MockedStatic<com.github.catvod.utils.Asset> assets = mockStatic(com.github.catvod.utils.Asset.class)) {
+            baselineMock.when(SourceBaseline::get).thenReturn(baseline);
+            manifestMock.when(SourceManifest::get).thenReturn(manifest);
+            subscriptions.when(() -> SourceSubscriptions.cached(manifest.vod, SourceValidator.Kind.VOD)).thenReturn(subscription);
+            assets.when(() -> com.github.catvod.utils.Asset.read("sources/direct.json")).thenReturn(direct);
+            // 使用有效点播快照并后台更新订阅。
+            com.google.gson.JsonArray sites = com.google.gson.JsonParser.parseString(SourceCatalog.vod()).getAsJsonObject().getAsJsonArray("sites");
+            assertEquals(3, sites.size());
+            com.google.gson.JsonObject push = sites.get(0).getAsJsonObject();
+            assertEquals("push_agent", push.get("key").getAsString());
+            assertEquals("csp_PushGuard", push.get("api").getAsString());
+            assertEquals("keep", push.get("ext").getAsString());
+            assertEquals(1, push.get("hide").getAsInt());
+            assertFalse(sites.get(1).getAsJsonObject().has("hide"));
+            assertEquals("helper", sites.get(2).getAsJsonObject().get("key").getAsString());
+            assertEquals(1, sites.get(2).getAsJsonObject().get("hide").getAsInt());
+        }
+    }
+
     // 直播聚合也跳过停用的内置订阅。
     @Test public void aggregateSkipsDisabledBuiltinSubscription() {
         SourceBaseline baseline = new Gson().fromJson("{\"disabledLive\":[\"Old live\"]}", SourceBaseline.class);

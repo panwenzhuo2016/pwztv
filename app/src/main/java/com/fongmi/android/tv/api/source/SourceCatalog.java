@@ -29,12 +29,14 @@ public final class SourceCatalog {
         for (JsonElement item : direct) {
             keys.add(item.getAsJsonObject().get("key").getAsString());
             // 过滤重复实测失败的内置点播源。
-            if (enabledSite(item)) sites.add(item);
+            // 隐藏功能来源但保留其配置。
+            if (enabledSite(item)) sites.add(configureSite(item));
         }
         for (JsonElement item : config.getAsJsonArray("sites")) {
             if (!item.isJsonObject() || !item.getAsJsonObject().has("key") || !item.getAsJsonObject().get("key").isJsonPrimitive()) continue;
             // 过滤重复实测失败的内置点播源。
-            if (keys.add(item.getAsJsonObject().get("key").getAsString()) && enabledSite(item)) sites.add(item);
+            // 隐藏功能来源但保留其配置。
+            if (keys.add(item.getAsJsonObject().get("key").getAsString()) && enabledSite(item)) sites.add(configureSite(item));
         }
         config.add("sites", sites);
         JsonArray lives = new JsonArray();
@@ -69,6 +71,17 @@ public final class SourceCatalog {
         // 读取随包实测结果。
         // 阻止停用的内置点播源经订阅更新恢复。
         return !SourceBaseline.get().disabledVod(item.getAsJsonObject().get("key").getAsString());
+    }
+
+    // 隐藏功能来源但保留其配置。
+    static JsonElement configureSite(JsonElement item) {
+        JsonObject source = item.getAsJsonObject();
+        // 读取随包实测结果。
+        // 保留功能所需的内置隐藏来源。
+        if (!SourceBaseline.get().hiddenVod(source.get("key").getAsString())) return item;
+        JsonObject hidden = source.deepCopy();
+        hidden.addProperty("hide", 1);
+        return hidden;
     }
 
     // 过滤重复实测失败的内置直播源。

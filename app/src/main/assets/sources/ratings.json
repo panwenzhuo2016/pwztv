@@ -4,10 +4,18 @@
   "vodCount": 111,
   "liveCount": 26,
   "disabledVod": [
+    "88",
+    "926",
+    "Aid",
     "Aliso",
     "Anime1",
+    "Jrsjs",
+    "MTV",
+    "YGP",
     "YiSo",
     "Ysj",
+    "alllive",
+    "csp_AList",
     "douban",
     "drpy_js_360影视",
     "drpy_js_JustLive",
@@ -21,6 +29,7 @@
     "drpy_js_广播迷FM",
     "drpy_js_我的哔哩",
     "drpy_js_斗鱼直播",
+    "drpy_js_百忙无果",
     "drpy_js_相声随身听",
     "drpy_js_童趣",
     "drpy_js_虎牙直播",
@@ -49,15 +58,20 @@
     "奥特",
     "快帆",
     "文采",
+    "斗鱼js",
     "暴風",
     "欢视",
     "溢彩",
     "白白",
+    "看球",
     "神车",
     "米搜",
     "索尼",
     "苹果",
     "萌米",
+    "虎牙直播js",
+    "豆",
+    "酷奇",
     "量子",
     "非凡"
   ],
@@ -627,5 +641,8 @@
       "score": 20,
       "status": 2
     }
-  }
+  },
+  "hiddenVod": [
+    "push_agent"
+  ]
 }
