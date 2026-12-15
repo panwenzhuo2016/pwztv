@@ -200,8 +200,7 @@ public class SiteViewModel extends ViewModel {
                 Notify.show(ResUtil.getString(R.string.home_source_switched, loaded.source().getName()));
             }
             loaded.value().setKey(loaded.source().getKey());
-            // 过滤分类及影片并保留原分页信息。
-            result.setValue(ContentFilter.apply(loaded.value()));
+            result.setValue(loaded.value());
         });
     }
 

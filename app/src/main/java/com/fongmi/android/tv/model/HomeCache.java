@@ -12,6 +12,10 @@ import com.google.gson.Gson;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FilterOutputStream;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -39,14 +43,38 @@ public final class HomeCache {
 
     // 按来源和分类参数生成独立的缓存键。
     public static String key(Site site, String category, String page, Map<String, String> filters) {
-        // 返回当前来源最初配置的扩展内容。
-        // 根据指定扩展内容定位点播检测记录。
-        String identity = SourceProbeStore.key(site, site.getConfiguredExt()) + "\n" + category + "\n" + page + "\n" + new TreeMap<>(filters);
-        return UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8)).toString();
+        try {
+            TreeMap<String, String> ordered = new TreeMap<>(Comparator.nullsFirst(Comparator.naturalOrder()));
+            if (filters != null) ordered.putAll(filters);
+            // 返回当前来源最初配置的扩展内容。
+            // 根据指定扩展内容定位点播检测记录。
+            StringBuilder identity = new StringBuilder(SourceProbeStore.key(site, site.getConfiguredExt()));
+            // 以长度分隔缓存键中的参数值。
+            appendPart(identity, category);
+            // 以长度分隔缓存键中的参数值。
+            appendPart(identity, page);
+            for (Map.Entry<String, String> item : ordered.entrySet()) {
+                // 以长度分隔缓存键中的参数值。
+                appendPart(identity, item.getKey());
+                // 以长度分隔缓存键中的参数值。
+                appendPart(identity, item.getValue());
+            }
+            return UUID.nameUUIDFromBytes(identity.toString().getBytes(StandardCharsets.UTF_8)).toString();
+        } catch (RuntimeException error) {
+            SpiderDebug.log("home-cache", "key=unavailable,error=%s", error.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    // 以长度分隔缓存键中的参数值。
+    private static void appendPart(StringBuilder output, String value) {
+        if (value == null) output.append("-1:");
+        else output.append(value.length()).append(':').append(value);
     }
 
     // 读取已缓存的首页或分类内容。
     public synchronized Result read(String key) {
+        if (key == null) return null;
         File file = new File(directory, key + ".json");
         if (!file.isFile() || file.length() > MAX_ITEM) return null;
         try (FileInputStream input = new AtomicFile(file).openRead()) {
@@ -67,20 +95,18 @@ public final class HomeCache {
 
     // 原子保存有效内容并限制磁盘占用。
     public synchronized void write(String key, Result result) {
-        if (result == null || result.getList().isEmpty()) return;
+        if (key == null || result == null || result.getList().isEmpty()) return;
         try {
-            byte[] bytes = gson.toJson(result).getBytes(StandardCharsets.UTF_8);
-            if (bytes.length > MAX_ITEM) {
-                SpiderDebug.log("home-cache", "key=%s,write=oversize,bytes=%d", key, bytes.length);
-                return;
-            }
             if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) throw new IOException("Cannot create home cache");
             AtomicFile atomic = new AtomicFile(new File(directory, key + ".json"));
             FileOutputStream output = atomic.startWrite();
             try {
-                output.write(bytes);
+                // 限制单条缓存的写入大小。
+                Writer writer = new OutputStreamWriter(new LimitedStream(output), StandardCharsets.UTF_8);
+                gson.toJson(result, writer);
+                writer.flush();
                 atomic.finishWrite(output);
-            } catch (IOException error) {
+            } catch (IOException | RuntimeException error) {
                 atomic.failWrite(output);
                 throw error;
             }
@@ -88,6 +114,28 @@ public final class HomeCache {
             trim();
         } catch (IOException | RuntimeException error) {
             SpiderDebug.log("home-cache", "key=%s,write=%s", key, error.getClass().getSimpleName());
+        }
+    }
+
+    // 限制单条缓存的写入大小。
+    private static final class LimitedStream extends FilterOutputStream {
+        private int count;
+
+        // 限制单条缓存的写入大小。
+        LimitedStream(OutputStream output) { super(output); }
+
+        // 拒绝超过上限的字节数据。
+        @Override public void write(int value) throws IOException {
+            if (count >= MAX_ITEM) throw new IOException("Home cache item too large");
+            out.write(value);
+            count++;
+        }
+
+        // 拒绝超过上限的字节数据。
+        @Override public void write(byte[] data, int offset, int length) throws IOException {
+            if (length > MAX_ITEM - count) throw new IOException("Home cache item too large");
+            out.write(data, offset, length);
+            count += length;
         }
     }
 

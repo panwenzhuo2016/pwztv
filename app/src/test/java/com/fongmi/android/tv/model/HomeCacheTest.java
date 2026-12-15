@@ -17,7 +17,10 @@ import org.mockito.MockedStatic;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.Assert.*;
@@ -98,5 +101,84 @@ public class HomeCacheTest {
             // 按来源和分类参数生成独立的缓存键。
             assertNotEquals(before, HomeCache.key(other, "home", "", Map.of()));
         }
+    }
+    // 空筛选键不阻断首页片单加载。
+    @Test public void nullableFilterKeyHasStableCacheIdentity() {
+        Site site = mock(Site.class);
+        when(site.getKey()).thenReturn("source");
+        HashMap<String, String> filters = new HashMap<>();
+        filters.put(null, "value");
+        // 按来源和分类参数生成独立的缓存键。
+        String first = HomeCache.key(site, "movie", "1", filters);
+        // 按来源和分类参数生成独立的缓存键。
+        assertEquals(first, HomeCache.key(site, "movie", "1", filters));
+    }
+    // 异常缓存身份不会影响后续来源请求。
+    @Test public void invalidSourceIdentityDisablesOnlyCaching() throws Exception {
+        Site site = mock(Site.class);
+        when(site.getKey()).thenReturn("source");
+        HashMap<String, String> headers = new HashMap<>();
+        headers.put(null, "header");
+        when(site.getHeader()).thenReturn(headers);
+        try (MockedStatic<SpiderDebug> log = mockStatic(SpiderDebug.class)) {
+            // 按来源和分类参数生成独立的缓存键。
+            String key = HomeCache.key(site, "home", "", Map.of());
+            assertNull(key);
+            // 使用独立目录保存有限的首页缓存。
+            HomeCache cache = new HomeCache(folder.newFolder("invalid"));
+            // 读取已缓存的首页或分类内容。
+            assertNull(cache.read(key));
+            // 原子保存有效内容并限制磁盘占用。
+            cache.write(key, Result.empty());
+        }
+    }
+    // 过大内容写入失败后仍可读到旧缓存。
+    @Test public void oversizedResultKeepsPreviousCache() throws Exception {
+        File directory = folder.newFolder("bounded");
+        try (MockedStatic<TextUtils> text = mockStatic(TextUtils.class);
+             MockedStatic<SpiderDebug> log = mockStatic(SpiderDebug.class);
+             MockedConstruction<AtomicFile> files = mockConstruction(AtomicFile.class, (atomic, context) -> {
+                 File path = (File) context.arguments().get(0);
+                 File backup = new File(path.getPath() + ".backup-test");
+                 when(atomic.startWrite()).thenAnswer(call -> {
+                     if (path.isFile()) Files.copy(path.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                     return new FileOutputStream(path);
+                 });
+                 when(atomic.openRead()).thenAnswer(call -> new FileInputStream(path));
+                 doAnswer(call -> { call.<FileOutputStream>getArgument(0).close(); Files.deleteIfExists(backup.toPath()); return null; }).when(atomic).finishWrite(any());
+                 doAnswer(call -> {
+                     call.<FileOutputStream>getArgument(0).close();
+                     if (backup.isFile()) Files.move(backup.toPath(), path.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                     else Files.deleteIfExists(path.toPath());
+                     return null;
+                 }).when(atomic).failWrite(any());
+             })) {
+            text.when(() -> TextUtils.isEmpty(any())).thenAnswer(call -> {
+                CharSequence value = call.getArgument(0);
+                return value == null || value.length() == 0;
+            });
+            // 使用独立目录保存有限的首页缓存。
+            HomeCache cache = new HomeCache(directory);
+            Vod old = new Vod();
+            old.setId("saved");
+            // 原子保存有效内容并限制磁盘占用。
+            cache.write("entry", Result.list(List.of(old)));
+            Vod huge = new Vod();
+            huge.setId("x".repeat(2 * 1024 * 1024));
+            // 原子保存有效内容并限制磁盘占用。
+            cache.write("entry", Result.list(List.of(huge)));
+            // 读取已缓存的首页或分类内容。
+            assertEquals("saved", cache.read("entry").getList().get(0).getId());
+        }
+    }
+    // 含分隔符的不同筛选条件不会共用缓存。
+    @Test public void filterValuesCannotCollideWithOtherFilterMaps() {
+        Site site = mock(Site.class);
+        when(site.getKey()).thenReturn("source");
+        // 按来源和分类参数生成独立的缓存键。
+        String first = HomeCache.key(site, "movie", "1", Map.of("a", "b, c=d"));
+        // 按来源和分类参数生成独立的缓存键。
+        String second = HomeCache.key(site, "movie", "1", Map.of("a", "b", "c", "d"));
+        assertNotEquals(first, second);
     }
 }

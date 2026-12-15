@@ -46,7 +46,7 @@ public final class HomeShelfAdapter extends RecyclerView.Adapter<HomeShelfAdapte
     public void append(Class type, List<Vod> items) {
         if (items.isEmpty()) return;
         String title = type == null ? activity.getString(R.string.home_latest) : type.getTypeName();
-        String key = type == null ? "" : type.getTypeId();
+        String key = type == null ? "" : "category:" + type.getTypeId();
         if (type != null) for (Row row : rows) if (key.equals(row.key())) {
             // 更新缓存片单并保留横向滚动位置。
             row.tiles().update(items);
