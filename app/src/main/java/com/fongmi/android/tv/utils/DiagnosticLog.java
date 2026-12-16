@@ -115,6 +115,17 @@ public final class DiagnosticLog implements LogAdapter {
         }
     }
 
+    // 保存不包含影片地址的播放性能摘要。
+    public static void playbackMetric(String message) {
+        DiagnosticLog value = instance;
+        if (value == null) return;
+        // 隔离可恢复异常并返回是否完成当前操作。
+        FailureGuard.run("diagnostics.playbackMetric", () -> {
+            // 仅保存固定格式的播放性能数字摘要。
+            value.buffer.appendPlaybackMetric(message);
+        });
+    }
+
     // 原始异常仅在对应错误实际显示后写入日志。
     public static void prepareVisible(String message, Throwable error) {
         if (message == null || error == null) return;
@@ -199,7 +210,7 @@ public final class DiagnosticLog implements LogAdapter {
                 String logs = value.buffer.export();
                 String report = "TV diagnostics\nversion=" + BuildConfig.VERSION_NAME + ",mode=" + BuildConfig.FLAVOR_mode
                         + ",abi=" + BuildConfig.FLAVOR_abi + "\nAndroid=" + Build.VERSION.RELEASE + ",device=" + Build.MANUFACTURER + " " + Build.MODEL
-                        + "\nLast 1h; screen errors only; background logs excluded; full stacks within 96K; duplicates merged; credentials redacted.\n"
+                        + "\nLast 1h; screen errors and playback timing; other background logs excluded; credentials redacted.\n"
                         // 明示插件提示观察入口是否安装成功。
                         + "toastObserver=" + ToastDiagnostics.status() + "\n"
                         + (logs.isEmpty() ? "No diagnostic errors in this window.\n" : logs);

@@ -31,17 +31,19 @@ public class JsLoader {
     }
 
     public Spider getSpider(String key, String api, String ext, String jar) {
-        return spiders.computeIfAbsent(key, k -> {
+        Spider found = spiders.computeIfAbsent(key, k -> {
             try {
                 Spider spider = loader.spider(api, BaseLoader.get().dex(jar));
                 spider.siteKey = key;
+                // 初始化成功后确认本轮脚本缓存。
                 spider.init(App.get(), ext);
                 return spider;
             } catch (Throwable e) {
                 e.printStackTrace();
-                return new SpiderNull();
+                return null;
             }
         });
+        return found == null ? new SpiderNull() : found;
     }
 
     public Object[] proxy(Map<String, String> params) throws Exception {

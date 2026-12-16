@@ -31,6 +31,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 public class App extends Application implements Application.ActivityLifecycleCallbacks {
 
     private final ThreadPoolExecutor searchExecutor;
+    private final ThreadPoolExecutor directSearchExecutor;
     private final ExecutorService executor;
     private final Handler handler;
     private static App instance;
@@ -49,7 +50,8 @@ public class App extends Application implements Application.ActivityLifecycleCal
         executor = Executors.newFixedThreadPool(5);
         // 兼顾系统低内存标记和应用堆额度。
         resourceBudget = ResourceBudget.forDevice(false, 0);
-        searchExecutor = (ThreadPoolExecutor) Executors.newFixedThreadPool(resourceBudget.searchThreads);
+        searchExecutor = (ThreadPoolExecutor) Executors.newFixedThreadPool(resourceBudget.searchThreads / 2);
+        directSearchExecutor = (ThreadPoolExecutor) Executors.newFixedThreadPool(resourceBudget.searchThreads / 2);
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
     }
 
@@ -66,8 +68,10 @@ public class App extends Application implements Application.ActivityLifecycleCal
         ActivityManager manager = (ActivityManager) base.getSystemService(Context.ACTIVITY_SERVICE);
         // 综合处理器数量与内存配置设备预算。
         resourceBudget = ResourceBudget.forDevice(manager != null && manager.isLowRamDevice(), manager == null ? 0 : manager.getMemoryClass(), Runtime.getRuntime().availableProcessors());
-        // 调整搜索并发且保留所有排队任务。
-        resourceBudget.configureSearch(searchExecutor);
+        // 为接口和插件分别分配一半搜索额度。
+        resourceBudget.configureSearchPool(searchExecutor);
+        // 为接口和插件分别分配一半搜索额度。
+        resourceBudget.configureSearchPool(directSearchExecutor);
     }
 
     // 刷新应用的界面资源配置。
@@ -170,6 +174,11 @@ public class App extends Application implements Application.ActivityLifecycleCal
 
     public static Future<?> submitSearch(Runnable task) {
         return get().searchExecutor.submit(task);
+    }
+
+    // 分开排队接口和插件搜索避免互相阻塞。
+    public static Future<?> submitSourceSearch(Runnable task, boolean plugin) {
+        return (plugin ? get().searchExecutor : get().directSearchExecutor).submit(task);
     }
 
     public static void execute(Runnable runnable) {

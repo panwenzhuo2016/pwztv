@@ -52,4 +52,12 @@ public final class ResourceBudget {
         executor.setMaximumPoolSize(searchThreads);
         executor.setCorePoolSize(searchThreads);
     }
+
+    // 为接口和插件分别分配一半搜索额度。
+    public void configureSearchPool(ThreadPoolExecutor executor) {
+        int threads = Math.max(1, searchThreads / 2);
+        executor.setCorePoolSize(Math.min(executor.getCorePoolSize(), threads));
+        executor.setMaximumPoolSize(threads);
+        executor.setCorePoolSize(threads);
+    }
 }

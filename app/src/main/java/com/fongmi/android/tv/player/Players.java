@@ -92,6 +92,7 @@ public class Players implements Player.Listener, ParseCallback {
     private final Formatter formatter;
     private final Runnable runnable;
     private final PlaybackWatchdog playbackWatchdog;
+    private final PlaybackMetrics playbackMetrics;
 
     private Map<String, String> headers;
     private MediaSessionCompat session;
@@ -127,6 +128,8 @@ public class Players implements Player.Listener, ParseCallback {
         // 复用播放器回调发送稳定播放通知。
         playbackWatchdog = new PlaybackWatchdog(() -> exoPlayer,
                 () -> PlayerEvent.state(tag, PlayerEvent.STABLE));
+        // 注入单调时钟和本地摘要输出。
+        playbackMetrics = new PlaybackMetrics(android.os.SystemClock::elapsedRealtime, com.fongmi.android.tv.utils.DiagnosticLog::playbackMetric);
         formatter = new Formatter(builder, Locale.getDefault());
         audioManager = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
         createSession(activity);
@@ -421,6 +424,8 @@ public class Players implements Player.Listener, ParseCallback {
 
     // 停止播放并取消卡顿观察任务。
     public void stop() {
+        // 输出并结束上一轮播放统计。
+        playbackMetrics.finish();
         // 停止观察并排除拖动进度及切集引起的缓冲。
         playbackWatchdog.reset();
         if (exoPlayer != null) exoPlayer.stop();
@@ -439,6 +444,8 @@ public class Players implements Player.Listener, ParseCallback {
 
     // 释放播放器并停止旧实例的卡顿观察。
     private void releasePlayer() {
+        // 输出并结束上一轮播放统计。
+        playbackMetrics.finish();
         // 停止观察并排除拖动进度及切集引起的缓冲。
         playbackWatchdog.reset();
         if (exoPlayer != null) exoPlayer.release();
@@ -467,6 +474,8 @@ public class Players implements Player.Listener, ParseCallback {
 
     private void startParse(Result result, boolean useParse) {
         stopParse();
+        // 记录解析任务开始的单调时间。
+        playbackMetrics.parseStart();
         drm = result.getDrm();
         subs = result.getSubs();
         format = result.getFormat();
@@ -476,6 +485,8 @@ public class Players implements Player.Listener, ParseCallback {
 
     private void stopParse() {
         if (parseJob != null) parseJob.stop();
+        // 汇总解析耗时与完成状态。
+        if (parseJob != null) playbackMetrics.parseFinish(false);
         parseJob = null;
     }
 
@@ -510,6 +521,8 @@ public class Players implements Player.Listener, ParseCallback {
 
     // 新线路开始前清除旧线路卡顿统计。
     private void setMediaItem(Map<String, String> headers, String url, String format, Drm drm, List<Sub> subs, List<Danmaku> danmakus, long timeout) {
+        // 开始统计新播放目标的起播与缓冲。
+        playbackMetrics.begin();
         // 停止观察并排除拖动进度及切集引起的缓冲。
         playbackWatchdog.reset();
         if (exoPlayer != null) exoPlayer.setMediaItem(ExoUtil.getMediaItem(this.headers = checkUa(headers), UrlUtil.uri(this.url = url), this.format = format, this.drm = drm, checkSub(this.subs = subs), decode));
@@ -639,6 +652,8 @@ public class Players implements Player.Listener, ParseCallback {
 
     @Override
     public void onParseSuccess(Map<String, String> headers, String url, String from) {
+        // 汇总解析耗时与完成状态。
+        playbackMetrics.parseFinish(true);
         if (!TextUtils.isEmpty(from)) Notify.show(ResUtil.getString(R.string.parse_from, from));
         if (headers != null) headers.remove(HttpHeaders.RANGE);
         setMediaItem(headers, url);
@@ -646,6 +661,8 @@ public class Players implements Player.Listener, ParseCallback {
 
     @Override
     public void onParseError() {
+        // 汇总解析耗时与完成状态。
+        playbackMetrics.parseFinish(false);
         ErrorEvent.parse(tag);
     }
 
@@ -681,6 +698,8 @@ public class Players implements Player.Listener, ParseCallback {
     @Override
     // 播放状态改变时更新卡顿观察并通知界面。
     public void onPlaybackStateChanged(int state) {
+        // 区分首帧等待和播放中的缓冲。
+        playbackMetrics.state(state == Player.STATE_BUFFERING, state == Player.STATE_READY, exoPlayer != null && exoPlayer.getPlayWhenReady());
         // 状态变化时启动唯一的主线程观察任务。
         playbackWatchdog.changed();
         if (danPlayer != null) danPlayer.check(state);
@@ -690,6 +709,8 @@ public class Players implements Player.Listener, ParseCallback {
     // 暂停与恢复时更新观察避免将暂停算作卡顿。
     @Override
     public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+        // 区分首帧等待和播放中的缓冲。
+        if (exoPlayer != null) playbackMetrics.state(exoPlayer.getPlaybackState() == Player.STATE_BUFFERING, exoPlayer.getPlaybackState() == Player.STATE_READY, playWhenReady);
         // 状态变化时启动唯一的主线程观察任务。
         playbackWatchdog.changed();
     }
@@ -698,6 +719,8 @@ public class Players implements Player.Listener, ParseCallback {
     @Override
     public void onPositionDiscontinuity(Player.PositionInfo oldPosition, Player.PositionInfo newPosition, int reason) {
         if (reason != Player.DISCONTINUITY_REASON_SEEK && reason != Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) return;
+        // 拖动时排除人为触发的缓冲。
+        playbackMetrics.seek();
         // 停止观察并排除拖动进度及切集引起的缓冲。
         playbackWatchdog.reset();
         // 状态变化时启动唯一的主线程观察任务。
@@ -721,6 +744,8 @@ public class Players implements Player.Listener, ParseCallback {
     // 恢复播放或传递屏幕提示及其原始异常。
     @Override
     public void onPlayerError(@NonNull PlaybackException e) {
+        // 输出并结束上一轮播放统计。
+        playbackMetrics.finish();
         // 隔离可恢复异常并返回是否完成当前操作。
         FailureGuard.run("player.log:" + tag, () -> Logger.t(TAG).e(e, "tag=%s,key=%s,code=%s", tag, getKey(), e.errorCode));
         // 恢复播放失败时交由界面切换线路。

@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -36,6 +37,7 @@ public class Spider extends com.github.catvod.crawler.Spider {
 
     private final ExecutorService executor;
     private final DexClassLoader dex;
+    private final Map<String, String> usedScripts = new ConcurrentHashMap<>();
     private QuickJSContext ctx;
     private JSObject jsObject;
     private final String api;
@@ -55,10 +57,23 @@ public class Spider extends com.github.catvod.crawler.Spider {
         return CompletableFuture.supplyAsync(() -> Async.run(jsObject, func, args), executor).join().get();
     }
 
+    // 初始化成功后确认本轮脚本缓存。
     @Override
     public void init(Context context, String extend) throws Exception {
         initializeJS();
-        call("init", submit(() -> getExt(extend)).get());
+        try {
+            call("init", submit(() -> getExt(extend)).get());
+            for (Map.Entry<String, String> item : usedScripts.entrySet()) {
+                // 脚本编译运行成功后保存可回退版本。
+                Module.get().accept(item.getKey(), item.getValue());
+            }
+        } catch (Exception error) {
+            for (Map.Entry<String, String> item : usedScripts.entrySet()) {
+                // 候选脚本失败时恢复上次成功版本。
+                Module.get().fallback(item.getKey(), item.getValue());
+            }
+            throw error;
+        }
     }
 
     @Override
@@ -151,6 +166,7 @@ public class Spider extends com.github.catvod.crawler.Spider {
         submit(() -> {
             createCtx();
             createFun();
+            // 加载脚本失败时回退到上次成功版本。
             createObj();
             return null;
         }).get();
@@ -169,7 +185,20 @@ public class Spider extends com.github.catvod.crawler.Spider {
 
             @Override
             public byte[] getModuleBytecode(String moduleName) {
-                return ctx.compileModule(Module.get().fetch(moduleName), moduleName);
+                // 优先使用已验证脚本并异步检查更新。
+                String content = Module.get().fetch(moduleName);
+                try {
+                    byte[] compiled = ctx.compileModule(content, moduleName);
+                    usedScripts.put(moduleName, content);
+                    return compiled;
+                } catch (RuntimeException error) {
+                    // 候选脚本失败时恢复上次成功版本。
+                    String previous = Module.get().fallback(moduleName, content);
+                    if (previous.isEmpty()) throw error;
+                    byte[] compiled = ctx.compileModule(previous, moduleName);
+                    usedScripts.put(moduleName, previous);
+                    return compiled;
+                }
             }
         });
     }
@@ -183,14 +212,35 @@ public class Spider extends com.github.catvod.crawler.Spider {
         }
     }
 
+    // 加载脚本失败时回退到上次成功版本。
     private void createObj() {
+        // 优先使用已验证脚本并异步检查更新。
+        String content = Module.get().fetch(api);
+        try {
+            // 执行来源脚本并初始化桥接对象。
+            evaluateRoot(content);
+        } catch (RuntimeException error) {
+            // 候选脚本失败时恢复上次成功版本。
+            String previous = Module.get().fallback(api, content);
+            if (previous.isEmpty()) throw error;
+            ctx.destroy();
+            usedScripts.clear();
+            createCtx();
+            createFun();
+            // 执行来源脚本并初始化桥接对象。
+            evaluateRoot(previous);
+        }
+    }
+
+    // 执行来源脚本并初始化桥接对象。
+    private void evaluateRoot(String content) {
         String spider = "__JS_SPIDER__";
         String global = "globalThis." + spider;
-        String content = Module.get().fetch(api);
         cat = content.contains("__jsEvalReturn");
         ctx.evaluateModule(content.replace(spider, global), api);
         ctx.evaluateModule(String.format(Asset.read("js/lib/spider.js"), api));
         jsObject = (JSObject) ctx.getProperty(ctx.getGlobalObject(), spider);
+        usedScripts.put(api, content);
     }
 
     private Object getExt(String ext) {

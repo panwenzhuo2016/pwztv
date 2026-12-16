@@ -601,6 +601,7 @@ public class VideoActivity extends BaseActivity implements Clock.Callback, Custo
         // 成功播放或切换目标后清除旧重试。
         mRetry.cancel();
         mBinding.control.title.setText(getString(R.string.detail_title, mBinding.name.getText(), episode.getName()));
+        // 获取播放地址并记录来源解析耗时。
         mViewModel.playerContent(getKey(), flag.getFlag(), episode.getUrl());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         mBinding.control.title.setSelected(true);

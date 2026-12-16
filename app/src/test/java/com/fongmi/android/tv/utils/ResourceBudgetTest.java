@@ -17,6 +17,34 @@ public class ResourceBudgetTest {
 
     private static final int MIB = 1024 * 1024;
 
+    // 验证插件堵塞时接口搜索仍可运行且总线程不增。
+    @Test public void blockedPluginsDoNotOccupyDirectSearchWorkers() throws Exception {
+        ThreadPoolExecutor plugins = (ThreadPoolExecutor) Executors.newFixedThreadPool(10);
+        ThreadPoolExecutor direct = (ThreadPoolExecutor) Executors.newFixedThreadPool(10);
+        CountDownLatch started = new CountDownLatch(2), release = new CountDownLatch(1);
+        try {
+            // 兼顾系统低内存标记和应用堆额度。
+            ResourceBudget budget = ResourceBudget.forDevice(true, 128);
+            // 为接口和插件分别分配一半搜索额度。
+            budget.configureSearchPool(plugins);
+            // 为接口和插件分别分配一半搜索额度。
+            budget.configureSearchPool(direct);
+            assertEquals(4, plugins.getMaximumPoolSize() + direct.getMaximumPoolSize());
+            for (int i = 0; i < 2; i++) plugins.submit(() -> {
+                started.countDown();
+                release.await();
+                return null;
+            });
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            Future<Integer> result = direct.submit(() -> 42);
+            assertEquals(Integer.valueOf(42), result.get(2, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+            plugins.shutdownNow();
+            direct.shutdownNow();
+        }
+    }
+
     // 验证低内存标记与堆额度边界。
     @Test public void detectsConstrainedDevicesAndPreservesNormalDefaults() {
         // 兼顾系统低内存标记和应用堆额度。

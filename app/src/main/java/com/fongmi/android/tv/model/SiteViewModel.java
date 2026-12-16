@@ -335,9 +335,12 @@ public class SiteViewModel extends ViewModel {
         });
     }
 
+    // 获取播放地址并记录来源解析耗时。
     public void playerContent(String key, String flag, String id) {
         // 捕获本次任务避免新请求替换等待中的结果。
         execute(player, () -> {
+            long sourceStarted = android.os.SystemClock.elapsedRealtime();
+            try {
             Source.get().stop();
             Site site = VodConfig.get().getSite(key);
             SpiderDebug.log("player", "key=%s,flag=%s,id=%s", key, flag, id);
@@ -387,6 +390,11 @@ public class SiteViewModel extends ViewModel {
                 SpiderDebug.log("player", result.toString());
                 return result;
             }
+            } finally {
+                long elapsed = Math.max(0, android.os.SystemClock.elapsedRealtime() - sourceStarted);
+                // 保存不包含影片地址的播放性能摘要。
+                DiagnosticLog.playbackMetric("session=" + sourceStarted + " stage=source duration_ms=" + elapsed);
+            }
         });
     }
 
@@ -401,7 +409,8 @@ public class SiteViewModel extends ViewModel {
         searchPending.addAll(searchOrder);
         searchRemaining.setValue(searchOrder.size());
         // 后台搜索并仅发布本轮有效结果。
-        searchOrder.forEach(site -> searchFuture.add(App.submitSearch(SearchTask.create(this, site, keyword, quick).run(generation))));
+        // 分开排队接口和插件搜索避免互相阻塞。
+        searchOrder.forEach(site -> searchFuture.add(App.submitSourceSearch(SearchTask.create(this, site, keyword, quick).run(generation), Integer.valueOf(3).equals(site.getType()))));
     }
 
     // 仅在当前搜索轮次发布异步返回结果。
@@ -457,6 +466,7 @@ public class SiteViewModel extends ViewModel {
         // 捕获本次任务避免新请求替换等待中的结果。
         execute(result, () -> {
             // 过滤分类及影片并保留原分页信息。
+            // 按来源类型执行搜索并限制接口等待。
             return ContentFilter.apply(SearchTask.create(this, site, keyword, quick, page).call());
         });
     }
@@ -478,12 +488,25 @@ public class SiteViewModel extends ViewModel {
         return call(site, params, null);
     }
 
+    // 为搜索接口请求设置有限等待时间。
+    public String callSearch(Site site, ArrayMap<String, String> params, long timeout) throws IOException {
+        // 复用采集请求并支持搜索超时。
+        return call(site, params, null, timeout);
+    }
+
     // 复用采集请求并支持首页连接取消。
     private String call(Site site, ArrayMap<String, String> params, HomeRequest connection) throws IOException {
+        // 复用采集请求并支持搜索超时。
+        return call(site, params, connection, 0);
+    }
+
+    // 复用采集请求并支持搜索超时。
+    private String call(Site site, ArrayMap<String, String> params, HomeRequest connection, long timeout) throws IOException {
         if (!site.getExt().isEmpty()) params.put("extend", site.getExt());
         Call get = OkHttp.newCall(site.getApi(), site.getHeader(), params);
         Call post = OkHttp.newCall(site.getApi(), site.getHeader(), OkHttp.toBody(params));
         Call selected = site.getExt().length() <= 1000 ? get : post;
+        if (timeout > 0) selected.timeout().timeout(timeout, TimeUnit.MILLISECONDS);
         // 登记连接使超时和换源能立即取消网络请求。
         try (Response response = connection == null ? selected.execute() : connection.execute(selected)) {
             return response.body().string();
@@ -496,8 +519,20 @@ public class SiteViewModel extends ViewModel {
         return fetchPic(site, result, null);
     }
 
+    // 为搜索补图请求设置有限等待时间。
+    public Result fetchSearchPic(Site site, Result result, long timeout) throws Exception {
+        // 按需补全详情并支持搜索超时。
+        return fetchPic(site, result, null, timeout);
+    }
+
     // 按需补全详情并纳入首页连接取消范围。
     private Result fetchPic(Site site, Result result, HomeRequest connection) throws Exception {
+        // 按需补全详情并支持搜索超时。
+        return fetchPic(site, result, connection, 0);
+    }
+
+    // 按需补全详情并支持搜索超时。
+    private Result fetchPic(Site site, Result result, HomeRequest connection, long timeout) throws Exception {
         if (site.getType() > 2 || result.getList().isEmpty() || !result.getVod().getPic().isEmpty()) return result;
         ArrayList<String> ids = new ArrayList<>();
         List<String> categories = site.getCategories();
@@ -508,6 +543,7 @@ public class SiteViewModel extends ViewModel {
         params.put("ac", site.getType() == 0 ? "videolist" : "detail");
         params.put("ids", TextUtils.join(",", ids));
         Call call = OkHttp.newCall(site.getApi(), site.getHeader(), params);
+        if (timeout > 0) call.timeout().timeout(timeout, TimeUnit.MILLISECONDS);
         // 登记连接使超时和换源能立即取消网络请求。
         try (Response response = connection == null ? call.execute() : connection.execute(call)) {
             result.setList(Result.fromType(site.getType(), response.body().string()).getList());

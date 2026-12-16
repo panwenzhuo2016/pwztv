@@ -9,6 +9,21 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.Assert.*;
 
 public class SourceHealthTest {
+    // 反查短暂插件故障可按独立时限恢复。
+    @Test public void customCooldownDoesNotChangeOtherFailures() {
+        AtomicLong time = new AtomicLong(100);
+        // 创建有容量与时间边界的来源状态表。
+        SourceHealth health = new SourceHealth(100, 5, time::get);
+        // 按指定冷却时间记录失败。
+        health.fail("plugin", 15);
+        // 记录失败并淘汰最早的状态。
+        health.fail("other");
+        time.set(115);
+        // 冷却结束后允许重新尝试来源。
+        assertTrue(health.available("plugin"));
+        // 冷却结束后允许重新尝试来源。
+        assertFalse(health.available("other"));
+    }
     // 反查失败冷却与到期后恢复状态。
     @Test public void cooldownExpiresAndSuccessClearsFailure() {
         AtomicLong time = new AtomicLong(100);

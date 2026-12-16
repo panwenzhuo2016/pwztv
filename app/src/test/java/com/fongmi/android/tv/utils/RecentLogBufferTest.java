@@ -19,6 +19,29 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.Assert.*;
 
 public class RecentLogBufferTest {
+    // 反查播放摘要仅保留白名单字段并支持重启恢复。
+    @Test public void playbackMetricsArePrivateAndPersisted() {
+        AtomicLong now = new AtomicLong(10_000_000);
+        // 注入时钟便于验证一小时保留边界。
+        RecentLogBuffer buffer = new RecentLogBuffer(now::get);
+        // 仅保存固定格式的播放性能数字摘要。
+        buffer.appendPlaybackMetric("session=12 stage=media startup_ms=3500");
+        // 仅保存固定格式的播放性能数字摘要。
+        buffer.appendPlaybackMetric("session=12 stage=media url=https://example.org/private");
+        // 仅保存固定格式的播放性能数字摘要。
+        buffer.appendPlaybackMetric("session=12 stage=media keyword=secret");
+        String saved = buffer.encode();
+        assertFalse(saved.contains("private"));
+        assertFalse(saved.contains("secret"));
+        assertTrue(saved.contains("startup_ms=3500"));
+        // 注入时钟便于验证一小时保留边界。
+        RecentLogBuffer restored = new RecentLogBuffer(now::get);
+        // 恢复仍在一小时范围内的日志快照。
+        restored.restore(saved);
+        // 导出按时间排列的最近一小时诊断文本。
+        assertTrue(restored.export().contains("startup_ms=3500"));
+    }
+
     // 验证一小时内重复异常只留一份且重启可反查。
     @Test public void deduplicatesAcrossMinutesAndExpiresByLastOccurrence() {
         AtomicLong now = new AtomicLong(10_000_000);

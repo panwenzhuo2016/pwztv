@@ -107,6 +107,7 @@ public class BaseLoader {
     // 按需加载插件并记录当前解析来源。
     public void parseJar(String jar, boolean recent) {
         if (TextUtils.isEmpty(jar)) return;
+        // 优先加载校验通过的本地插件并安全更新。
         jarLoader.parseJar(Util.md5(jar), jar);
         if (recent) {
             recentJar = jar;
@@ -124,6 +125,7 @@ public class BaseLoader {
         }
         App.execute(() -> {
             try {
+                // 优先加载校验通过的本地插件并安全更新。
                 jarLoader.parseJar(key, jar);
             } catch (RuntimeException | LinkageError error) {
                 // 使用系统日志避免再次进入诊断适配器。

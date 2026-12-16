@@ -23,6 +23,7 @@ public final class RecentLogBuffer {
     private static final String TRUNCATED = " [truncated]";
     private static final Pattern URL = Pattern.compile("https?://[^\\s\"'<>]+", Pattern.CASE_INSENSITIVE);
     private static final Pattern SECRET = Pattern.compile("(?i)(authorization|(?:set-)?cookie|password|token|secret|api[_-]?key|access[_-]?token)([\"']?\\s*[:=]\\s*)[^\\r\\n,}]+");
+    private static final Pattern PLAYBACK_METRIC = Pattern.compile("session=[0-9]+ stage=(?:source|parse|media|buffer|end)(?: [a-z_]+=-?[0-9]+)+");
     private final ArrayDeque<Entry> entries = new ArrayDeque<>();
     private final Map<String, Entry> repeated = new HashMap<>();
     private final LongSupplier clock;
@@ -77,6 +78,18 @@ public final class RecentLogBuffer {
         // 合并当前保留窗口内内容相同的异常。
         // 保存异常显示状态及重复计数时间范围。
         store(new Entry(now, text, true, visible, 1, now));
+        // 淘汰过期条目与超出容量的最早日志。
+        trim();
+    }
+
+    // 仅保存固定格式的播放性能数字摘要。
+    public synchronized void appendPlaybackMetric(String message) {
+        if (message == null || message.length() > 256 || !PLAYBACK_METRIC.matcher(message).matches()) return;
+        // 淘汰过期条目与超出容量的最早日志。
+        trim();
+        long now = clock.getAsLong();
+        // 合并当前保留窗口内内容相同的异常。
+        store(new Entry(now, "playback-metric: " + message, false, false, 1, now));
         // 淘汰过期条目与超出容量的最早日志。
         trim();
     }
@@ -166,6 +179,7 @@ public final class RecentLogBuffer {
             item.addProperty("text", entry.text);
             item.addProperty("error", entry.error);
             item.addProperty("visible", entry.visible);
+            if (!entry.error && !entry.visible) item.addProperty("metric", true);
             item.addProperty("count", entry.count);
             item.addProperty("last", entry.last);
             array.add(item);
@@ -190,8 +204,10 @@ public final class RecentLogBuffer {
             String tag = separator < 0 ? "app" : stored.substring(0, separator);
             String message = separator < 0 ? stored : stored.substring(separator + 2);
             boolean visible = item.has("visible") && item.get("visible").getAsBoolean();
+            boolean metric = item.has("metric") && item.get("metric").getAsBoolean()
+                    && "playback-metric".equals(tag) && PLAYBACK_METRIC.matcher(message).matches();
             // 识别屏幕错误并过滤后台日志与普通提示。
-            if (!visible || !useful(tag, message, true)) continue;
+            if (!metric && (!visible || !useful(tag, message, true))) continue;
             int count = item.has("count") ? item.get("count").getAsInt() : 1;
             long last = item.has("last") ? item.get("last").getAsLong() : time;
             if (count < 1 || last < time || last > now) throw new IllegalArgumentException("Invalid diagnostic count or time");
@@ -199,7 +215,7 @@ public final class RecentLogBuffer {
             // 统一整理摘要与异常并遮蔽敏感信息。
             // 合并当前保留窗口内内容相同的异常。
             // 保存异常显示状态及重复计数时间范围。
-            restored.store(new Entry(time, prepare(tag, message), true, visible, count, last));
+            restored.store(new Entry(time, prepare(tag, message), !metric, visible, count, last));
         }
         entries.clear();
         entries.addAll(restored.entries);

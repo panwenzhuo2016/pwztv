@@ -585,6 +585,7 @@ public class TvVideoActivity extends BaseActivity implements CustomKeyDownVod.Li
         // 成功播放或切换目标后清除旧重试。
         mRetry.cancel();
         mBinding.widget.title.setText(getString(R.string.detail_title, mBinding.name.getText(), episode.getName()));
+        // 获取播放地址并记录来源解析耗时。
         mViewModel.playerContent(getKey(), flag.getFlag(), episode.getUrl());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         mBinding.widget.title.setSelected(true);

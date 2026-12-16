@@ -17,11 +17,43 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Future;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 public class SearchProgressTest {
+    // 验证可中断插件超时后不再阻塞后续搜索。
+    @Test public void interruptiblePluginDeadlineReleasesWorker() throws Exception {
+        SiteViewModel model = mock(SiteViewModel.class);
+        Site site = mock(Site.class);
+        when(site.getType()).thenReturn(3);
+        when(site.getTimeout()).thenReturn(1000L);
+        when(site.getKey()).thenReturn("slow");
+        SearchTask task = mock(SearchTask.class, CALLS_REAL_METHODS);
+        Field ownerField = SearchTask.class.getDeclaredField("model");
+        ownerField.setAccessible(true);
+        ownerField.set(task, model);
+        Field siteField = SearchTask.class.getDeclaredField("site");
+        siteField.setAccessible(true);
+        siteField.set(task, site);
+        doAnswer(call -> {
+            new java.util.concurrent.CountDownLatch(1).await();
+            return mock(Result.class);
+        }).when(task).call();
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try (MockedStatic<FailureGuard> guard = mockStatic(FailureGuard.class)) {
+            // 后台搜索并仅发布本轮有效结果。
+            executor.submit(task.run(7));
+            assertEquals(Integer.valueOf(42), executor.submit(() -> 42).get(4, TimeUnit.SECONDS));
+            // 结束当前来源并更新本轮搜索进度。
+            verify(model).finishSearch(7, site);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
     // 验证任务完成、取消及旧轮次不会错误更新进度。
     @Test public void tracksCompletionAndIgnoresCancelledGeneration() {
         ArchTaskExecutor.getInstance().setDelegate(new TaskExecutor() {
@@ -38,7 +70,7 @@ public class SearchProgressTest {
                 call.<Runnable>getArgument(0).run();
                 return null;
             });
-            app.when(() -> App.submitSearch(any(Runnable.class))).thenAnswer(call -> {
+            app.when(() -> App.submitSourceSearch(any(Runnable.class), anyBoolean())).thenAnswer(call -> {
                 tasks.add(call.getArgument(0));
                 return mock(Future.class);
             });
@@ -104,7 +136,7 @@ public class SearchProgressTest {
                 call.<Runnable>getArgument(0).run();
                 return null;
             });
-            app.when(() -> App.submitSearch(any(Runnable.class))).thenAnswer(call -> {
+            app.when(() -> App.submitSourceSearch(any(Runnable.class), anyBoolean())).thenAnswer(call -> {
                 tasks.add(call.getArgument(0));
                 return mock(Future.class);
             });

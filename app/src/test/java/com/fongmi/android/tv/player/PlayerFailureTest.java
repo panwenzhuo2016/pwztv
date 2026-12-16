@@ -23,6 +23,10 @@ public class PlayerFailureTest {
         Field messages = Players.class.getDeclaredField("provider");
         messages.setAccessible(true);
         messages.set(player, provider);
+        Field metrics = Players.class.getDeclaredField("playbackMetrics");
+        metrics.setAccessible(true);
+        // 注入单调时钟和本地摘要输出。
+        metrics.set(player, new PlaybackMetrics(() -> 0L, value -> {}));
         try (MockedStatic<Logger> logger = mockStatic(Logger.class);
              MockedStatic<ErrorEvent> events = mockStatic(ErrorEvent.class);
              MockedStatic<Log> logs = mockStatic(Log.class);

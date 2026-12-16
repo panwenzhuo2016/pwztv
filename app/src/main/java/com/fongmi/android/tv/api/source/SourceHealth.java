@@ -33,9 +33,15 @@ public final class SourceHealth {
 
     // 记录失败并淘汰最早的状态。
     public synchronized void fail(String key) {
+        // 按指定冷却时间记录失败。
+        fail(key, cooldown);
+    }
+
+    // 按指定冷却时间记录失败。
+    public synchronized void fail(String key, long duration) {
         if (key == null || key.isEmpty()) return;
         failed.remove(key);
-        failed.put(key, clock.getAsLong() + cooldown);
+        failed.put(key, clock.getAsLong() + Math.max(1, duration));
         while (failed.size() > capacity) failed.remove(failed.keySet().iterator().next());
     }
 
