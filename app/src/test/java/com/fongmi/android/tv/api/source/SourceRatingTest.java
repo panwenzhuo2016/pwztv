@@ -4,15 +4,151 @@ import android.text.TextUtils;
 import com.fongmi.android.tv.bean.Site;
 import com.fongmi.android.tv.bean.Live;
 import com.github.catvod.utils.Prefers;
+import com.github.catvod.utils.Trans;
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
 import org.junit.Test;
 import org.mockito.MockedStatic;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 public class SourceRatingTest {
+    // 反查随包评分能匹配备用订阅中的内置来源。
+    @Test public void packagedRatingsMatchBuiltinSnapshot() throws Exception {
+        Path assets = Path.of("src/main/assets");
+        if (!Files.isDirectory(assets)) assets = Path.of("app/src/main/assets");
+        SourceBaseline baseline = new Gson().fromJson(Files.readString(assets.resolve("sources/ratings.json")), SourceBaseline.class);
+        JsonArray sites = JsonParser.parseString(Files.readString(assets.resolve("sources/direct.json"))).getAsJsonArray();
+        String snapshotJar = JsonParser.parseString(Files.readString(assets.resolve("sources/vod.json"))).getAsJsonObject().get("spider").getAsString()
+                .replace("./", "https://raw.githubusercontent.com/qist/tvbox/refs/heads/master/");
+        try (MockedStatic<TextUtils> text = mockStatic(TextUtils.class); MockedStatic<Trans> trans = mockStatic(Trans.class)) {
+            text.when(() -> TextUtils.isEmpty(any())).thenAnswer(call -> {
+                CharSequence value = call.getArgument(0);
+                return value == null || value.length() == 0;
+            });
+            trans.when(() -> Trans.t2s(eq(false), anyString())).thenAnswer(call -> call.getArgument(1));
+            int matched = 0;
+            for (JsonElement json : sites) {
+                Site site = new Gson().fromJson(json, Site.class);
+                if (site.getJar().isEmpty()) site.setJar(snapshotJar);
+                // 保留配置原值并允许加载后更新扩展内容。
+                site.setExt(site.getExt());
+                // 查找原始点播配置及插件版本兼容评分。
+                if (baseline.score(baseline.vodKey(site)) >= 0) matched++;
+            }
+            assertEquals(sites.size(), matched);
+            JsonArray lives = JsonParser.parseString(Files.readString(assets.resolve("sources.json"))).getAsJsonObject().getAsJsonArray("live");
+            for (JsonElement element : lives) {
+                JsonObject entry = element.getAsJsonObject();
+                Live live = new Live(entry.get("name").getAsString(), "builtin://source/" + entry.get("id").getAsString());
+                live.setJar(snapshotJar);
+                // 兼容繁简转换后的直播评分标识。
+                assertTrue(baseline.score(baseline.liveKey(live)) >= 0);
+            }
+        }
+        try (Stream<String> lines = Files.lines(assets.resolve("sources/cn.m3u"))) {
+            String verified = lines.filter(line -> line.startsWith("http://") || line.startsWith("https://"))
+                    // 根据播放地址定位线路检测记录。
+                    .filter(line -> baseline.score(SourceProbeStore.lineKey(line)) == 80).findFirst().orElseThrow();
+            try (MockedStatic<SourceBaseline> data = mockStatic(SourceBaseline.class)) {
+                data.when(SourceBaseline::get).thenReturn(baseline);
+                // 为线路名称追加随包评分。
+                assertEquals("Sample [80]", SourceRating.lineLabel("Sample", verified));
+                // 为线路名称追加随包评分。
+                assertEquals("Unknown [--]", SourceRating.lineLabel("Unknown", "https://unmeasured.example/live.m3u8"));
+            }
+        }
+    }
+
+    // 验证扩展内容和插件版本变化仍使用原实测评分。
+    @Test public void stableVodRatingsKeepDifferentConfigurationsSeparate() {
+        try (MockedStatic<TextUtils> text = mockStatic(TextUtils.class)) {
+            text.when(() -> TextUtils.isEmpty(any())).thenAnswer(call -> {
+                CharSequence value = call.getArgument(0);
+                return value == null || value.length() == 0;
+            });
+            Site site = new Gson().fromJson("{\"header\":{\"Authorization\":\"initial\"}}", Site.class);
+            site.setKey("example");
+            site.setName("Example");
+            site.setApi("https://example.org/api");
+            site.setJar("https://raw.githubusercontent.com/qist/tvbox/master/jar/fan.txt;md5;old");
+            // 保留配置原值并允许加载后更新扩展内容。
+            site.setExt("https://example.org/config");
+            // 忽略插件校验版本并保留来源配置差异。
+            String key = SourceProbeStore.stableKey(site);
+            SourceBaseline baseline = new Gson().fromJson("{\"entries\":{\"" + key + "\":{\"score\":80,\"status\":1}},\"vodTypes\":{\"" + key + "\":0}}", SourceBaseline.class);
+            try (MockedStatic<SourceBaseline> data = mockStatic(SourceBaseline.class)) {
+                data.when(SourceBaseline::get).thenReturn(baseline);
+                // 保留配置原值并允许加载后更新扩展内容。
+                site.setExt("downloaded configuration");
+                site.setJar("https://raw.githubusercontent.com/qist/tvbox/refs/heads/master/jar/fan.txt;md5;new");
+                // 读取随包点播评分，未评分返回负数。
+                assertEquals(80, SourceRating.score(site));
+                // 为点播名称追加随包评分。
+                assertEquals("Example [80]", SourceRating.label(site));
+                Site differentType = new Gson().fromJson("{\"type\":3,\"header\":{\"Authorization\":\"initial\"}}", Site.class);
+                differentType.setKey("example");
+                differentType.setApi("https://example.org/api");
+                differentType.setJar("https://raw.githubusercontent.com/qist/tvbox/master/jar/fan.txt;md5;old");
+                // 保留配置原值并允许加载后更新扩展内容。
+                differentType.setExt("https://example.org/config");
+                // 读取随包点播评分，未评分返回负数。
+                assertEquals(-1, SourceRating.score(differentType));
+                // 根据指定扩展内容定位点播检测记录。
+                String exact = SourceProbeStore.key(differentType, differentType.getConfiguredExt());
+                SourceBaseline exactBaseline = new Gson().fromJson("{\"entries\":{\"" + exact + "\":{\"score\":80}},\"vodTypes\":{\"" + exact + "\":0}}", SourceBaseline.class);
+                data.when(SourceBaseline::get).thenReturn(exactBaseline);
+                // 读取随包点播评分，未评分返回负数。
+                assertEquals(-1, SourceRating.score(differentType));
+                data.when(SourceBaseline::get).thenReturn(baseline);
+                site.setApi("https://other.example/api");
+                // 读取随包点播评分，未评分返回负数。
+                assertEquals(-1, SourceRating.score(site));
+                site.setApi("https://example.org/api");
+                site.setJar("https://another.example/plugin.jar;md5;new");
+                // 读取随包点播评分，未评分返回负数。
+                assertEquals(-1, SourceRating.score(site));
+                site.setJar("https://raw.githubusercontent.com/qist/tvbox/master/jar/fan.txt;md5;new");
+                site.getHeader().put("Authorization", "different");
+                // 读取随包点播评分，未评分返回负数。
+                assertEquals(-1, SourceRating.score(site));
+            }
+        }
+    }
+
+    // 验证直播订阅插件版本变化且不同地址不混用评分。
+    @Test public void stableLiveRatingsKeepDifferentSubscriptionsSeparate() {
+        Live live = mock(Live.class);
+        when(live.getName()).thenReturn("Test");
+        when(live.getUrl()).thenReturn("builtin://source/cn");
+        when(live.getApi()).thenReturn("");
+        when(live.getExt()).thenReturn("");
+        when(live.getHeaders()).thenReturn(Map.of());
+        when(live.getJar()).thenReturn("https://example.org/plugin.jar;md5;old");
+        // 忽略插件校验版本并保留直播配置差异。
+        String key = SourceProbeStore.stableKey(live, "Test");
+        SourceBaseline baseline = new Gson().fromJson("{\"entries\":{\"" + key + "\":{\"score\":70,\"status\":1}}}", SourceBaseline.class);
+        try (MockedStatic<SourceBaseline> data = mockStatic(SourceBaseline.class); MockedStatic<Trans> trans = mockStatic(Trans.class)) {
+            data.when(SourceBaseline::get).thenReturn(baseline);
+            trans.when(() -> Trans.t2s(false, "Test")).thenReturn("Test");
+            when(live.getJar()).thenReturn("https://example.org/plugin.jar;md5;new");
+            // 读取随包直播订阅评分，未评分返回负数。
+            assertEquals(70, SourceRating.score(live));
+            when(live.getUrl()).thenReturn("https://another.example/list.m3u");
+            // 读取随包直播订阅评分，未评分返回负数。
+            assertEquals(-1, SourceRating.score(live));
+        }
+    }
+
     // 验证来源序列化保留请求头。
     @Test public void siteTransferPreservesRequestHeaders() {
         Gson gson = new Gson();

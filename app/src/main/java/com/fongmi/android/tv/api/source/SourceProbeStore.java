@@ -31,6 +31,15 @@ public final class SourceProbeStore {
                 + "\n" + (headers == null ? "" : new TreeMap<>(headers)));
     }
 
+    // 忽略插件校验版本并保留来源配置差异。
+    public static String stableKey(Site site) {
+        Map<String, String> headers = site.getHeader();
+        // 按来源类型及配置生成独立检测标识。
+        // 统一同一插件地址的版本标记。
+        return key("vodstable", site.getKey() + "\n" + site.getApi() + "\n" + stableJar(site.getJar()) + "\n" + site.getConfiguredExt()
+                + "\n" + (headers == null ? "" : new TreeMap<>(headers)));
+    }
+
     // 根据直播配置定位检测记录。
     public static String key(Live live) {
         // 根据指定名称和直播配置定位检测记录。
@@ -43,6 +52,24 @@ public final class SourceProbeStore {
         // 按来源类型及配置生成独立检测标识。
         return key("live", name + "\n" + live.getUrl() + "\n" + live.getApi() + "\n" + live.getExt()
                 + "\n" + live.getJar() + "\n" + (headers == null ? "" : new TreeMap<>(headers)));
+    }
+
+    // 忽略插件校验版本并保留直播配置差异。
+    public static String stableKey(Live live, String name) {
+        Map<String, String> headers = live.getHeaders();
+        // 按来源类型及配置生成独立检测标识。
+        // 统一同一插件地址的版本标记。
+        return key("livestable", name + "\n" + live.getUrl() + "\n" + live.getApi() + "\n" + live.getExt()
+                + "\n" + stableJar(live.getJar()) + "\n" + (headers == null ? "" : new TreeMap<>(headers)));
+    }
+
+    // 统一同一插件地址的版本标记。
+    private static String stableJar(String jar) {
+        if (jar == null) return "null";
+        int marker = jar.indexOf(";md5;");
+        String address = marker < 0 ? jar : jar.substring(0, marker);
+        String canonical = "https://raw.githubusercontent.com/qist/tvbox/refs/heads/master/";
+        return address.startsWith(canonical) ? "https://raw.githubusercontent.com/qist/tvbox/master/" + address.substring(canonical.length()) : address;
     }
 
     // 提取线路地址并忽略展示名称。

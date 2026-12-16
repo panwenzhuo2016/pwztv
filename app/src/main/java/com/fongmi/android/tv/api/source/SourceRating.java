@@ -18,8 +18,8 @@ public final class SourceRating {
         if (site == null || site.getKey().isEmpty() || "all".equals(site.getKey())) return -1;
         // 读取随包实测结果。
         // 查询实测评分，未知配置返回负数。
-        // 根据点播配置定位检测记录。
-        return SourceBaseline.get().score(SourceProbeStore.key(site));
+        // 查找原始点播配置及插件版本兼容评分。
+        return SourceBaseline.get().score(SourceBaseline.get().vodKey(site));
     }
 
     // 读取随包直播订阅评分，未评分返回负数。
@@ -44,18 +44,18 @@ public final class SourceRating {
     public static String label(Site site) {
         if (site == null) return "";
         if (site.getKey().isEmpty() || "all".equals(site.getKey())) return site.getName();
-        // 根据点播配置定位检测记录。
+        // 查找原始点播配置及插件版本兼容评分。
         // 展示实测状态和评分。
-        return label(site.getName(), SourceProbeStore.key(site));
+        return label(site.getName(), SourceBaseline.get().vodKey(site));
     }
 
     // 为历史来源名称追加随包评分。
     public static String label(String name, Site site) {
         if (name == null || name.isEmpty()) return "";
         if (site == null || site.getKey().isEmpty() || "all".equals(site.getKey())) return name + " [--]";
-        // 根据点播配置定位检测记录。
+        // 查找原始点播配置及插件版本兼容评分。
         // 展示实测状态和评分。
-        return label(name, SourceProbeStore.key(site));
+        return label(name, SourceBaseline.get().vodKey(site));
     }
 
     // 为直播名称追加随包评分。
