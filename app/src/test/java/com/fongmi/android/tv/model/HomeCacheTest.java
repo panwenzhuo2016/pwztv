@@ -30,6 +30,31 @@ import static org.mockito.Mockito.*;
 public class HomeCacheTest {
     @Rule public TemporaryFolder folder = new TemporaryFolder();
 
+    // 超限时淘汰最旧文件，未超限时保留全部。
+    @Test public void evictsOnlyAfterFileLimit() throws Exception {
+        File directory = folder.newFolder("eviction");
+        for (int i = 0; i < 500; i++) {
+            File file = new File(directory, "item" + i + ".json");
+            Files.write(file.toPath(), new byte[]{1});
+            assertTrue(file.setLastModified(100000L + i * 2000L));
+        }
+        // 使用独立目录保存有限的首页缓存。
+        HomeCache cache = new HomeCache(directory);
+        // 淘汰最早访问的缓存文件。
+        java.lang.reflect.Method trim = HomeCache.class.getDeclaredMethod("trim");
+        trim.setAccessible(true);
+        trim.invoke(cache);
+        assertEquals(500, directory.listFiles().length);
+        File newest = new File(directory, "new.json");
+        Files.write(newest.toPath(), new byte[]{2});
+        assertTrue(newest.setLastModified(2000000L));
+        // 淘汰最早访问的缓存文件。
+        trim.invoke(cache);
+        assertEquals(500, directory.listFiles().length);
+        assertFalse(new File(directory, "item0.json").exists());
+        assertTrue(newest.isFile());
+    }
+
     // 写入后重新读取，并验证来源与参数隔离。
     @Test public void persistsResultsAndSeparatesSourcesAndCategories() throws Exception {
         Site first = mock(Site.class), second = mock(Site.class);

@@ -46,13 +46,6 @@ public final class ResourceBudget {
         return new ResourceBudget(lowRam || smallHeap || modestDevice, memoryClassMb);
     }
 
-    // 调整搜索并发且保留所有排队任务。
-    public void configureSearch(ThreadPoolExecutor executor) {
-        executor.setCorePoolSize(Math.min(executor.getCorePoolSize(), searchThreads));
-        executor.setMaximumPoolSize(searchThreads);
-        executor.setCorePoolSize(searchThreads);
-    }
-
     // 为接口和插件分别分配一半搜索额度。
     public void configureSearchPool(ThreadPoolExecutor executor) {
         int threads = Math.max(1, searchThreads / 2);

@@ -114,17 +114,17 @@ public class ResourceBudgetTest {
     // 验证实际并发受限且排队任务全部执行。
     @Test public void limitsSearchWorkersWithoutDroppingQueuedSources() throws Exception {
         ThreadPoolExecutor executor = (ThreadPoolExecutor) Executors.newFixedThreadPool(20);
-        CountDownLatch started = new CountDownLatch(4);
+        CountDownLatch started = new CountDownLatch(2);
         CountDownLatch release = new CountDownLatch(1);
         AtomicInteger completed = new AtomicInteger();
         List<Future<?>> tasks = new ArrayList<>();
         try {
             // 兼顾系统低内存标记和应用堆额度。
             ResourceBudget lowRam = ResourceBudget.forDevice(true, 128);
-            // 调整搜索并发且保留所有排队任务。
-            lowRam.configureSearch(executor);
-            assertEquals(4, executor.getCorePoolSize());
-            assertEquals(4, executor.getMaximumPoolSize());
+            // 为接口和插件分别分配一半搜索额度。
+            lowRam.configureSearchPool(executor);
+            assertEquals(2, executor.getCorePoolSize());
+            assertEquals(2, executor.getMaximumPoolSize());
             for (int i = 0; i < 9; i++) tasks.add(executor.submit(() -> {
                 started.countDown();
                 release.await();
@@ -132,8 +132,8 @@ public class ResourceBudgetTest {
                 return null;
             }));
             assertTrue(started.await(5, TimeUnit.SECONDS));
-            assertEquals(4, executor.getPoolSize());
-            assertEquals(5, executor.getQueue().size());
+            assertEquals(2, executor.getPoolSize());
+            assertEquals(7, executor.getQueue().size());
             assertEquals(0, completed.get());
             release.countDown();
             for (Future<?> task : tasks) task.get(5, TimeUnit.SECONDS);
@@ -141,10 +141,10 @@ public class ResourceBudgetTest {
             assertTrue(executor.getQueue().isEmpty());
             // 兼顾系统低内存标记和应用堆额度。
             ResourceBudget normal = ResourceBudget.forDevice(false, 256);
-            // 调整搜索并发且保留所有排队任务。
-            normal.configureSearch(executor);
-            assertEquals(20, executor.getCorePoolSize());
-            assertEquals(20, executor.getMaximumPoolSize());
+            // 为接口和插件分别分配一半搜索额度。
+            normal.configureSearchPool(executor);
+            assertEquals(10, executor.getCorePoolSize());
+            assertEquals(10, executor.getMaximumPoolSize());
         } finally {
             release.countDown();
             executor.shutdownNow();

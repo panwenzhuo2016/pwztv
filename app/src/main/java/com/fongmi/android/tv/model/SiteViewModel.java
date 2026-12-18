@@ -553,8 +553,25 @@ public class SiteViewModel extends ViewModel {
 
     // 按来源配置整理首页分类和筛选项。
     private void setTypes(Site site, Result result) {
-        result.getTypes().stream().filter(type -> result.getFilters().containsKey(type.getTypeId())).forEach(type -> type.setFilters(result.getFilters().get(type.getTypeId())));
-        List<Class> types = site.getCategories().stream().flatMap(cate -> result.getTypes().stream().filter(type -> cate.equals(type.getTypeName()))).toList();
+        List<Class> original = result.getTypes();
+        Map<String, List<com.fongmi.android.tv.bean.Filter>> filters = result.getFilters();
+        for (Class type : original) {
+            String id = type.getTypeId();
+            if (filters.containsKey(id)) type.setFilters(filters.get(id));
+        }
+        List<String> categories = site.getCategories();
+        if (categories.isEmpty()) return;
+        Map<String, List<Class>> byName = new HashMap<>();
+        for (Class type : original) {
+            byName.computeIfAbsent(type.getTypeName(), key -> new ArrayList<>()).add(type);
+        }
+        List<Class> types = new ArrayList<>();
+        for (String category : categories) {
+            if (category == null && !original.isEmpty()) throw new NullPointerException();
+            List<Class> matching = byName.get(category);
+            if (matching != null) types.addAll(matching);
+        }
+        types = List.copyOf(types);
         if (!types.isEmpty()) result.setTypes(types);
     }
 

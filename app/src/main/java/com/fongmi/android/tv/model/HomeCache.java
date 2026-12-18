@@ -166,9 +166,10 @@ public final class HomeCache {
     private void trim() {
         File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
         if (files == null) return;
-        Arrays.sort(files, Comparator.comparingLong(File::lastModified));
         long total = 0;
         for (File file : files) total += file.length();
+        if (total <= MAX_TOTAL && files.length <= MAX_FILES) return;
+        Arrays.sort(files, Comparator.comparingLong(File::lastModified));
         int remaining = files.length;
         for (File file : files) {
             if (total <= MAX_TOTAL && remaining <= MAX_FILES) break;

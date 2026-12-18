@@ -39,6 +39,7 @@ public class ScriptCacheTest {
         // 优先读取本地脚本并后台准备更新。
         assertEquals("old", cache.fetch(url));
         updates.remove(0).run();
+        assertEquals(200, directory.listFiles().length);
         // 候选版本失败时回退上次成功版本。
         assertEquals("old", cache.fallback(url, "bad"));
     }
