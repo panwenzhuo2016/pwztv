@@ -7,6 +7,7 @@ import com.fongmi.android.tv.bean.Site;
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -21,6 +22,7 @@ public final class SourceBaseline {
     @SerializedName("disabledVod") private Set<String> disabledVod = Collections.emptySet();
     @SerializedName("hiddenVod") private Set<String> hiddenVod = Collections.emptySet();
     @SerializedName("disabledLive") private Set<String> disabledLive = Collections.emptySet();
+    private transient volatile Set<String> simplifiedDisabledLive;
 
     private static final class Holder {
         // 加载失败时保留来源并显示未评分。
@@ -82,7 +84,14 @@ public final class SourceBaseline {
         if (disabledLive == null) return false;
         if (disabledLive.contains(name)) return true;
         String simplified = Trans.t2s(false, name);
-        return disabledLive.stream().anyMatch(value -> Trans.t2s(false, value).equals(simplified));
+        if (disabledLive.contains(null)) return disabledLive.stream().anyMatch(value -> Trans.t2s(false, value).equals(simplified));
+        Set<String> cached = simplifiedDisabledLive;
+        if (cached == null) {
+            Set<String> values = new HashSet<>();
+            for (String value : disabledLive) values.add(Trans.t2s(false, value));
+            simplifiedDisabledLive = cached = Collections.unmodifiableSet(values);
+        }
+        return cached.contains(simplified);
     }
 
     // 兼容繁简转换后的直播评分标识。

@@ -43,12 +43,13 @@ public final class LiveMerger {
                 // 过滤无法从公网直接访问的地址。
                 if (!publicUrl(url)) continue;
                 Set<String> seen = urls.computeIfAbsent(key, ignored -> new HashSet<>());
+                if (seen.size() >= limit) continue;
                 // 获取指定线路自己的播放请求参数。
                 Channel metadata = channel.route(route);
                 Map<String, String> headers = new HashMap<>(entry.headers == null ? Map.of() : entry.headers);
                 headers.putAll(metadata.getHeaders());
                 String signature = url + new java.util.TreeMap<>(headers) + (metadata.getDrm() == null ? "" : com.fongmi.android.tv.App.gson().toJson(metadata.getDrm()));
-                if (seen.size() >= limit || !seen.add(signature)) continue;
+                if (!seen.add(signature)) continue;
                 Channel merged = channels.get(key);
                 if (merged == null) {
                     // 复制频道并保留线路独立请求参数。

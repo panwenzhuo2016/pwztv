@@ -274,6 +274,7 @@ public class Spider extends com.github.catvod.crawler.Spider {
         JSArray array = submit(() -> JSUtil.toArray(ctx, Arrays.asList(url.split("/")))).get();
         Object object = submit(() -> ctx.parse(header)).get();
         String proxy = (String) call("proxy", array, object);
+        // 复用解析器读取脚本响应内容。
         Res res = Res.objectFrom(proxy);
         Object[] result = new Object[3];
         result[0] = res.getCode();

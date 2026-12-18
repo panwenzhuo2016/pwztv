@@ -14,6 +14,8 @@ import java.util.Objects;
 
 public class Req {
 
+    private static final Gson GSON = new Gson();
+
     @SerializedName("buffer")
     private Integer buffer;
     @SerializedName("redirect")
@@ -31,8 +33,9 @@ public class Req {
     @SerializedName("headers")
     private JsonElement headers;
 
+    // 复用解析器读取脚本请求参数。
     public static Req objectFrom(String json) {
-        return new Gson().fromJson(json, Req.class);
+        return GSON.fromJson(json, Req.class);
     }
 
     public int getBuffer() {

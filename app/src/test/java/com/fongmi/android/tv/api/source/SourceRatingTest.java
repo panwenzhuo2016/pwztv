@@ -22,6 +22,18 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 public class SourceRatingTest {
+    // 多次匹配繁简名称仍保留停用和未知来源区分。
+    @Test public void repeatedLiveNameChecksPreserveDisabledRules() {
+        SourceBaseline baseline = new Gson().fromJson("{\"disabledLive\":[\"國內頻道\",\"测试直播\"]}", SourceBaseline.class);
+        for (int i = 0; i < 10; i++) {
+            // 阻止停用的内置直播源经订阅更新恢复。
+            assertTrue(baseline.disabledLive("国内频道"));
+            // 阻止停用的内置直播源经订阅更新恢复。
+            assertTrue(baseline.disabledLive("測試直播"));
+            // 阻止停用的内置直播源经订阅更新恢复。
+            assertFalse(baseline.disabledLive("新频道"));
+        }
+    }
     // 反查随包评分能匹配备用订阅中的内置来源。
     @Test public void packagedRatingsMatchBuiltinSnapshot() throws Exception {
         Path assets = Path.of("src/main/assets");

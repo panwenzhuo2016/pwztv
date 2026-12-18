@@ -1,10 +1,63 @@
 package com.fongmi.android.tv.api.source;
 
+import android.text.TextUtils;
+import com.fongmi.android.tv.bean.Channel;
+import com.fongmi.android.tv.bean.Group;
+import com.fongmi.android.tv.bean.Live;
+import com.fongmi.android.tv.utils.ResUtil;
 import org.junit.Test;
+import org.mockito.MockedStatic;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.Assert.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 public class SourceRulesTest {
+    // 线路达到上限后保留原有顺序及独立请求头。
+    @Test public void limitsMergedRoutesWithoutChangingOrderOrHeaders() {
+        try (MockedStatic<TextUtils> text = mockStatic(TextUtils.class);
+             MockedStatic<ResUtil> resources = mockStatic(ResUtil.class)) {
+            text.when(() -> TextUtils.isEmpty(any())).thenAnswer(call -> {
+                CharSequence value = call.getArgument(0);
+                return value == null || value.length() == 0;
+            });
+            resources.when(() -> ResUtil.getString(anyInt())).thenReturn("分类");
+            Live input = new Live(), output = new Live();
+            Group group = new Group("国内频道");
+            Channel channel = new Channel("CCTV1");
+            channel.setTvgId("CCTV1.cn");
+            Channel first = new Channel(), second = new Channel();
+            first.setHeader(Map.of("Token", "first"));
+            second.setHeader(Map.of("Token", "second"));
+            // 保存每条线路独立的播放请求参数。
+            channel.addRoute(first, "https://example.com/one", "one");
+            // 保存每条线路独立的播放请求参数。
+            channel.addRoute(first, "https://example.com/one", "duplicate");
+            // 保存每条线路独立的播放请求参数。
+            channel.addRoute(second, "https://example.com/two", "two");
+            // 保存每条线路独立的播放请求参数。
+            channel.addRoute(first, "https://example.com/three", "three");
+            group.getChannel().add(channel);
+            input.getGroups().add(group);
+            SourceManifest.Entry entry = new SourceManifest.Entry();
+            entry.id = "source";
+            entry.name = "来源";
+            entry.domestic = true;
+            entry.headers = Map.of("Common", "value");
+            // 创建单次频道聚合索引与容量限制。
+            LiveMerger merger = new LiveMerger(output, 2);
+            // 合并同台线路并保留各源请求参数。
+            merger.add(input, entry);
+            Channel merged = output.getGroups().get(0).getChannel().get(0);
+            assertEquals(List.of("https://example.com/one$来源 1", "https://example.com/two$来源 2"), merged.getUrls());
+            // 获取指定线路自己的播放请求参数。
+            assertEquals(Map.of("Common", "value", "Token", "first"), merged.route(merged.getUrls().get(0)).getHeaders());
+            // 获取指定线路自己的播放请求参数。
+            assertEquals(Map.of("Common", "value", "Token", "second"), merged.route(merged.getUrls().get(1)).getHeaders());
+        }
+    }
     // 验证混合清单按分组归类且地区标识优先。
     @Test public void classifiesMixedPlaylistsWithoutOverridingStableRegion() {
         // 优先频道地区标识再按明确分组判断归属。

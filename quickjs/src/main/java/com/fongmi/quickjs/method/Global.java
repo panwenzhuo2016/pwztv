@@ -103,6 +103,7 @@ public class Global {
     public JSObject _http(String url, JSObject options) {
         JSFunction complete = options.getJSFunction("complete");
         if (complete == null) return req(url, options);
+        // 复用解析器读取脚本请求参数。
         Req req = Req.objectFrom(options.stringify());
         Connect.to(url, req).enqueue(getCallback(complete, req));
         return null;
@@ -112,6 +113,7 @@ public class Global {
     @JSMethod
     public JSObject req(String url, JSObject options) {
         try {
+            // 复用解析器读取脚本请求参数。
             Req req = Req.objectFrom(options.stringify());
             Response res = Connect.to(url, req).execute();
             return Connect.success(ctx, req, res);

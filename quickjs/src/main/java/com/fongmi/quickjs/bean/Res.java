@@ -16,6 +16,8 @@ import java.util.Objects;
 
 public class Res {
 
+    private static final Gson GSON = new Gson();
+
     @SerializedName("code")
     private Integer code;
     @SerializedName("buffer")
@@ -25,8 +27,9 @@ public class Res {
     @SerializedName("headers")
     private JsonElement headers;
 
+    // 复用解析器读取脚本响应内容。
     public static Res objectFrom(String json) {
-        return new Gson().fromJson(json, Res.class);
+        return GSON.fromJson(json, Res.class);
     }
 
     public int getCode() {
